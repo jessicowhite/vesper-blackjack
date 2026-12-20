@@ -1,6 +1,10 @@
 # Vesper Blackjack
 
-Vesper is an offline blackjack practice and hand-review app. Download the repository from **Code → Download ZIP**, extract it, and open [Vesper.html](outputs/Vesper.html) in your browser. The app works as a single file. Session data stays in browser storage.
+**[Open Vesper in your browser](https://jessicowhite.github.io/vesper-blackjack/)**
+
+Vesper is a blackjack practice and hand-review app. The live version opens instantly with no installation. Session data stays in your browser. The live site and local file have separate histories.
+
+For offline use, download the repository from **Code → Download ZIP**, extract it, and open [Vesper.html](outputs/Vesper.html).
 
 ## Enter a hand
 
@@ -19,7 +23,7 @@ The simulation assumes heads-up Infinite Free Bet with eight decks and a cut bet
 
 ## Development
 
-Edit the HTML, CSS, and JavaScript in `work/`. Run these commands from the repository root with Python 3, Chrome, and Node.js installed.
+Edit the HTML, CSS, and JavaScript in `work/`. The build creates the offline file and an identical `docs/index.html`. GitHub Pages publishes the `docs/` folder on `main`. Run these commands from the repository root with Python 3, Chrome, and Node.js installed.
 
 ```powershell
 python work/build.py

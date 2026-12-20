@@ -1,3 +1,4 @@
 * text=auto eol=lf
 outputs/*.html -text
+docs/index.html -text
 *.zip binary
