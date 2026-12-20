@@ -70,7 +70,7 @@ function renderHand(id){
   }
   const personal=personalStand(id);
   const totalText=(soft&&c.length>1&&total<21&&!many?'Soft ':'')+total;
-  const label=seatName(id,many)+(c.length?'<b>'+totalText+'</b>':'');
+  const label=seatName(id,many||mini&&h?.split)+(c.length?'<b>'+totalText+'</b>':'');
   const pick=h&&cfg.seats>1;
   const caption=pick?'<button class="label" data-a="takeSeat" data-v="'+id.split(':')[0]+'" aria-pressed="'+own+'" title="'+(own?'Your seat':'Make this my seat')+'">'+label+'</button>':'<div class="label">'+label+'</div>';
   return '<div class="hand '+(active?'active ':'')+(personal?'personal ':'')+(own?'mine':'')+'">'+caption+
@@ -173,9 +173,8 @@ function countPlay(){
     cell('Golden rule',gold?'S':null,goldenRule?'—':'Off',gold?'goldActive':'')+'</div>'+
     (c?'<div class="returnLine"><span>Combined · Est. chips per 100 hands</span><b>'+pretty(c.v*100,2)+'</b></div>':'')
 }
-let insight='odds',inventoryView='shoe';
+let inventoryView='shoe';
 function showInsight(view){
-  insight=view;
   for(const b of document.querySelectorAll('[data-a="view"]'))b.setAttribute('aria-pressed',b.dataset.v===view);
   const chart=view==='basic';
   $('forecast').hidden=chart;
@@ -184,10 +183,42 @@ function showInsight(view){
   $('insightHelp').setAttribute('aria-label',chart?'Strategy guide':'About card odds');
   fit();
 }
+// Follow the actual input target. A flip reveals a reserved card and consumes
+// no new draw. Never attach another seat's cards to the player's total.
+function oddsTarget(r,cfg){
+  if(r.finished)return {type:'draw',label:'Next round'};
+  if(r.turn==='other')return {type:'draw',label:'Next draw'};
+  if(r.turn==='dealer'){
+    if(!r.dealer.length)return {type:'draw',label:'Dealer upcard'};
+    if(r.dealer.length===1)return {type:'hole',label:'Dealer flip'};
+    return {type:'draw',label:'Dealer draw',dealer:true};
+  }
+  const h=getHand(r,r.turn);
+  const t=score(h.cards);
+  if(cfg.lock&&!t.soft&&t.total>=17&&!h.double)return {type:'',label:'Next draw'};
+  const who=seatName(r.turn,true);
+  const label=h.double?'Double · '+who:h.cards.length<2?'Draw · '+who:
+    who==='You'?'If you hit':'If hit · '+who;
+  return {type:'draw',label,hand:h};
+}
+function projectedTotal(rank,hand,dealer){
+  const {r,cfg}=g,cards=dealer?r.dealer:hand?.cards;
+  if(!cards?.length)return '';
+  const next=cards.concat(rank),{total,soft}=score(next);
+  let tone='',label=(soft?'Soft ':'→ ')+total;
+  if(dealer&&cfg.push&&total===22){tone='even';label='Push 22'}
+  else if(total>21){tone='over';label='Bust'}
+  else if(!dealer&&cfg.charlie&&next.length>=6){tone='made';label='6 cards'}
+  else if(total===21){
+    tone='made';
+    label=next.length===2&&!hand?.split?'BJ':'→ 21';
+  }
+  return '<small class="projection '+tone+'">'+label+'</small>';
+}
 function drawOdds(){
   const {r,cfg}=g,o=cardOdds(g),max=4*cfg.decks;
   const pct=p=>(p*100).toFixed(2)+'%';
-  const reveal=o.hidden&&r.turn==='dealer'&&!opening(r);
+  const target=oddsTarget(r,cfg);
   const peek=o.exclude&&!g.partial?'<button class="peek" data-a="peekClear" aria-pressed="'+o.checked+'" title="Toggle whether the dealer checked and ruled out blackjack">'+
     (o.checked?'✓ No blackjack':'Peek clear?')+'</button>':'';
   function group(type,title,list,empty){
@@ -204,17 +235,21 @@ function drawOdds(){
     const subtitle=cut?(tie?tie+' · ':'')+'<em>'+pct(coverage)+' total</em>':'';
     const cards=top.map(x=>{
       const lead=x.w===top[0].w&&x.w!==top[1]?.w;
+      const result=type==='hole'?projectedTotal(x.rank,null,true):
+        projectedTotal(x.rank,target.hand,target.dealer);
       return '<div class="pick'+(lead?' lead':'')+'"><b>'+x.rank+'</b><span>'+pct(x.p)+
-        '<i><i style="width:'+pct(x.p)+'"></i></i></span></div>';
+        '<i><i style="width:'+pct(x.p)+'"></i></i>'+result+'</span></div>';
     }).join('');
-    return '<div class="oddsGroup '+type+'"><div class="oddsHead"><strong>'+title+'</strong>'+
+    const isTarget=cards&&type===target.type;
+    return '<div class="oddsGroup '+type+(isTarget?' current':'')+'"><div class="oddsHead"><strong>'+
+      (isTarget?'<span class="nextMark" aria-label="Next card entry">'+icon('arrow')+'</span>':'')+title+'</strong>'+
       (type==='hole'?peek:'')+'<small title="Chance of any displayed rank">'+subtitle+'</small></div>'+
       (cards?'<div class="picks">'+cards+'</div>':'<div class="noPick">'+empty+'</div>')+'</div>';
   }
   const holeEmpty=r.dealer.length>1?'Revealed · '+r.dealer[1]:!o.hidden?'Waiting for the upcard':o.issue;
   const drawEmpty=g.partial?'Track from a fresh shoe to see odds':o.issue||'Only the hole card remains';
-  put('predictions',group('hole',reveal?'Dealer flip':'Dealer hole card',o.hole,holeEmpty)+
-    group('draw',r.finished?'Next round':r.dealer.length>1?'Dealer draw':'Next draw',o.draw,drawEmpty));
+  put('predictions',group('hole',target.type==='hole'?target.label:'Dealer hole card',o.hole,holeEmpty)+
+    group('draw',target.type==='hole'?'Next draw':target.label,o.draw,drawEmpty));
   const exposed=inventoryView==='seen';
   const tabBtn=(id,txt)=>'<button data-a="inventory" data-v="'+id+'" aria-pressed="'+(inventoryView===id)+'">'+txt+'</button>';
   const heading='<div class="stockHead">'+tabBtn('shoe','Shoe')+tabBtn('seen','Exposed · '+cardList(r).length)+

@@ -46,6 +46,45 @@ near(at(cardOdds(short).draw,'5'),1);
 short.r.other.push('5');
 assert.equal(cardOdds(short).draw.length,0);
 console.log('Fresh, partial and exhausted shoes, both peek rules and dealer reveal passed.');
+if(process.argv[2]==='--benchmark'){
+  // Sample the next exposed rank at each position, never a future card.
+  // Keep this independent of player choices and stop at the cut marker.
+  let seed=Number(process.argv[3]||178096401);
+  console.log('Seed',seed);
+  function rand(){
+    seed=(seed+0x6D2B79F5)>>>0;
+    let t=Math.imul(seed^(seed>>>15),1|seed);
+    t^=t+Math.imul(t^(t>>>7),61|t);
+    return ((t^(t>>>14))>>>0)/4294967296;
+  }
+  const byDepth={};
+  for(let i=0;i<512;i++){
+    const state=shoe(preset('free'));
+    const deck=Array.from({length:416},(_,j)=>ranks[j%13]);
+    for(let j=415;j>0;j--){
+      const k=Math.floor(rand()*(j+1));
+      [deck[j],deck[k]]=[deck[k],deck[j]];
+    }
+    const cut=188+Math.floor(rand()*41);
+    for(let pos=0;pos<cut;pos++){
+      const {draw}=cardOdds(state);
+      verify(draw);
+      const top=draw.slice(0,3),forecast=top.reduce((a,x)=>a+x.p,0);
+      const actual=deck[pos];
+      assert(at(draw,actual)>0);
+      for(const key of ['overall',pos<52?'first deck':pos<104?'second deck':pos<156?'third deck':'after three decks']){
+        const d=byDepth[key]??={draws:0,expected:0,hits:0,fixed:0};
+        d.draws++;
+        d.expected+=forecast;
+        d.hits+=Number(top.some(x=>x.rank===actual));
+        d.fixed+=Number(ranks.slice(0,3).includes(actual));
+      }
+      state.r.other.push(actual);
+    }
+  }
+  console.table(byDepth);
+  process.exit(0);
+}
 if(!process.argv[2])process.exit(0);
 const saved=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
 const shoes=new Map(saved.shoes.map(s=>[s.shoe,s.deck.split(' ')]));

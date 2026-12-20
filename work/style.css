@@ -333,3 +333,92 @@ body.mini .insights{flex:none}
 @media(max-width:760px){
   body.mini .insights .chart:not([hidden]){display:flex}
 }
+.current .oddsHead strong{color:var(--accent)}
+.current .oddsHead strong:before{display:none}
+.nextMark{display:inline-grid;place-items:center;background:var(--accent);width:20px;height:16px;color:#171519;border-radius:4px}
+.nextMark .ico{width:16px;height:14px;stroke-width:2.5}
+.oddsGroup.current .pick:not(.lead){border-color:color-mix(in srgb,var(--accent) 42%,#29292d)}
+.pick .projection{display:block;margin-top:4px;text-align:center;font:500 13px/1 var(--num);white-space:nowrap;color:#e7e2df}
+.projection.made{color:var(--green)}.projection.over{color:var(--red)}.projection.even{color:var(--gold)}
+.pick:has(.projection) i{margin-top:2px;height:3px}
+.pick b{flex-shrink:0}
+@media(max-width:480px){.pick .projection{font-size:12px}}
+
+/* Keep both hands and the input controls together in heads-up compact view. */
+body.mini{--gap:7px;--side:12px}
+body.mini .bar{height:45px}
+body.mini main.wrap{margin:7px auto;display:flex;flex-direction:column}
+body.mini :is(aside,.left){display:contents}
+body.mini .count{order:1;padding:6px 12px}
+body.mini .stage{order:2;flex:none}
+body.mini .insights{order:3;padding:0 12px}
+body.mini .entry{order:4;padding-block:8px}
+body.mini .countNumbers{margin:0 0 5px}
+body.mini .countNumbers strong{font-size:24px}
+body.mini .count .heading{height:19px}
+body.mini #countPlay .countDecision{min-height:46px;padding:5px 10px}
+body.mini #countPlay .callout strong{font-size:20px}
+body.mini #countPlay .playSources>div{padding-block:3px}
+body.mini #countPlay .returnLine{display:none}
+body.mini .stage .felt:has(#seats>.seat:only-child){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;--card:46px;
+  grid-template-areas:"top top" "seats dealer" "foot foot";padding:4px 0;row-gap:1px
+}
+body.mini .felt:has(.seat:only-child) :is(.lines,.seal){display:none}
+body.mini .felt:has(.seat:only-child) .topline{grid-area:top;margin:0;height:30px}
+body.mini .felt:has(.seat:only-child) .topline button{font-size:14px;padding:4px 7px}
+body.mini .felt:has(.seat:only-child) .tablefoot{grid-area:foot;margin:0;height:32px}
+body.mini .felt:has(.seat:only-child) .tablefoot button{padding:4px 6px;font-size:13px}
+body.mini .felt:has(.seat:only-child) #dealer{grid-area:dealer;min-height:0}
+body.mini .stage .felt:has(#dealer) #seats:has(.seat:only-child){grid-area:seats;margin:0 4px;min-height:0}
+body.mini .felt:has(.seat:only-child) .hand small{position:static;margin-top:2px}
+body.mini .felt:has(.seat:only-child) .label{height:20px;margin-bottom:5px;letter-spacing:.7px}
+body.mini .felt:has(.seat:only-child) .label b{padding:2px 6px 1px}
+body.mini .advice{padding:6px var(--side);min-height:57px}
+body.mini #suggest strong{font-size:22px}
+body.mini #suggest span{margin-top:2px;font-size:14px}
+body.mini #actions button,body.mini .entrybottom button{height:35px}
+body.mini #compare button{min-height:31px;padding-block:4px}
+body.mini #pad{margin:6px 0}
+body.mini #pad button{height:45px;font-size:20px;gap:0}
+body.mini #pad small{font-size:12px}
+@media(max-width:760px){
+  body.mini .insightNav,body.mini #inventory,body.mini .insights .chart:not([hidden]){display:none}
+  body.mini #forecast{display:block}
+  body.mini .oddsGroup{margin:5px 0}
+  body.mini .oddsHead{margin-bottom:2px}
+  body.mini .countNumbers>div{flex-direction:row;align-items:center}
+  body.mini .countNumbers span{font-size:13px}
+  body.mini .countNumbers strong{font-size:21px}
+  body.mini .countNumbers>div+div{padding-left:7px}
+  body.mini #countPlay{gap:4px}
+  body.mini .playSources>div{flex-direction:row;gap:5px;flex-wrap:wrap}
+  body.mini .playSources span{font-size:12px}
+  body.mini .playSources b{font-size:13px}
+  body.mini .oddsGroup .pick{min-height:34px;padding:3px}
+  body.mini #compare button{display:flex;gap:7px}
+  body.mini #compare b{display:none}
+  body.mini #compare span{font-size:13px}
+  body.mini .advice{gap:4px}
+  body.mini .felt:has(.seat:only-child) #seats.hasSplit .label{gap:1px;letter-spacing:0;font-size:10px}
+}
+@media(min-width:340px) and (max-width:370px){
+  body.mini .pick{flex-direction:row;gap:4px}
+  body.mini .pick span{font-size:13px}
+}
+@media(max-height:800px) and (max-width:760px){
+  body.mini{--gap:4px}
+  body.mini main.wrap{margin-block:3px}
+  body.mini .stage .felt:has(#seats>.seat:only-child){--card:39px}
+  body.mini .count,body.mini .entry{padding-block:4px}
+  body.mini #pad button{height:40px}
+  body.mini .advice{padding-block:3px}
+  body.mini .felt:has(.seat:only-child) .topline{height:27px}
+  body.mini .stage:has(#compare button){position:relative}
+  body.mini .stage:has(#compare button) #suggest{padding-right:56px}
+  body.mini .stage:has(#compare button) #suggest span{display:none}
+  body.mini #compare:has(button){position:absolute;bottom:41px;right:7px;background:none;border:0}
+  body.mini #compare button{min-height:29px;padding:3px 7px;border-radius:6px}
+  body.mini #compare button span{display:none}
+  body.mini #compare button.different{box-shadow:none}
+}

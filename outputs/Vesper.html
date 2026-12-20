@@ -337,6 +337,95 @@ body.mini .insights{flex:none}
 @media(max-width:760px){
   body.mini .insights .chart:not([hidden]){display:flex}
 }
+.current .oddsHead strong{color:var(--accent)}
+.current .oddsHead strong:before{display:none}
+.nextMark{display:inline-grid;place-items:center;background:var(--accent);width:20px;height:16px;color:#171519;border-radius:4px}
+.nextMark .ico{width:16px;height:14px;stroke-width:2.5}
+.oddsGroup.current .pick:not(.lead){border-color:color-mix(in srgb,var(--accent) 42%,#29292d)}
+.pick .projection{display:block;margin-top:4px;text-align:center;font:500 13px/1 var(--num);white-space:nowrap;color:#e7e2df}
+.projection.made{color:var(--green)}.projection.over{color:var(--red)}.projection.even{color:var(--gold)}
+.pick:has(.projection) i{margin-top:2px;height:3px}
+.pick b{flex-shrink:0}
+@media(max-width:480px){.pick .projection{font-size:12px}}
+
+/* Keep both hands and the input controls together in heads-up compact view. */
+body.mini{--gap:7px;--side:12px}
+body.mini .bar{height:45px}
+body.mini main.wrap{margin:7px auto;display:flex;flex-direction:column}
+body.mini :is(aside,.left){display:contents}
+body.mini .count{order:1;padding:6px 12px}
+body.mini .stage{order:2;flex:none}
+body.mini .insights{order:3;padding:0 12px}
+body.mini .entry{order:4;padding-block:8px}
+body.mini .countNumbers{margin:0 0 5px}
+body.mini .countNumbers strong{font-size:24px}
+body.mini .count .heading{height:19px}
+body.mini #countPlay .countDecision{min-height:46px;padding:5px 10px}
+body.mini #countPlay .callout strong{font-size:20px}
+body.mini #countPlay .playSources>div{padding-block:3px}
+body.mini #countPlay .returnLine{display:none}
+body.mini .stage .felt:has(#seats>.seat:only-child){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;--card:46px;
+  grid-template-areas:"top top" "seats dealer" "foot foot";padding:4px 0;row-gap:1px
+}
+body.mini .felt:has(.seat:only-child) :is(.lines,.seal){display:none}
+body.mini .felt:has(.seat:only-child) .topline{grid-area:top;margin:0;height:30px}
+body.mini .felt:has(.seat:only-child) .topline button{font-size:14px;padding:4px 7px}
+body.mini .felt:has(.seat:only-child) .tablefoot{grid-area:foot;margin:0;height:32px}
+body.mini .felt:has(.seat:only-child) .tablefoot button{padding:4px 6px;font-size:13px}
+body.mini .felt:has(.seat:only-child) #dealer{grid-area:dealer;min-height:0}
+body.mini .stage .felt:has(#dealer) #seats:has(.seat:only-child){grid-area:seats;margin:0 4px;min-height:0}
+body.mini .felt:has(.seat:only-child) .hand small{position:static;margin-top:2px}
+body.mini .felt:has(.seat:only-child) .label{height:20px;margin-bottom:5px;letter-spacing:.7px}
+body.mini .felt:has(.seat:only-child) .label b{padding:2px 6px 1px}
+body.mini .advice{padding:6px var(--side);min-height:57px}
+body.mini #suggest strong{font-size:22px}
+body.mini #suggest span{margin-top:2px;font-size:14px}
+body.mini #actions button,body.mini .entrybottom button{height:35px}
+body.mini #compare button{min-height:31px;padding-block:4px}
+body.mini #pad{margin:6px 0}
+body.mini #pad button{height:45px;font-size:20px;gap:0}
+body.mini #pad small{font-size:12px}
+@media(max-width:760px){
+  body.mini .insightNav,body.mini #inventory,body.mini .insights .chart:not([hidden]){display:none}
+  body.mini #forecast{display:block}
+  body.mini .oddsGroup{margin:5px 0}
+  body.mini .oddsHead{margin-bottom:2px}
+  body.mini .countNumbers>div{flex-direction:row;align-items:center}
+  body.mini .countNumbers span{font-size:13px}
+  body.mini .countNumbers strong{font-size:21px}
+  body.mini .countNumbers>div+div{padding-left:7px}
+  body.mini #countPlay{gap:4px}
+  body.mini .playSources>div{flex-direction:row;gap:5px;flex-wrap:wrap}
+  body.mini .playSources span{font-size:12px}
+  body.mini .playSources b{font-size:13px}
+  body.mini .oddsGroup .pick{min-height:34px;padding:3px}
+  body.mini #compare button{display:flex;gap:7px}
+  body.mini #compare b{display:none}
+  body.mini #compare span{font-size:13px}
+  body.mini .advice{gap:4px}
+  body.mini .felt:has(.seat:only-child) #seats.hasSplit .label{gap:1px;letter-spacing:0;font-size:10px}
+}
+@media(min-width:340px) and (max-width:370px){
+  body.mini .pick{flex-direction:row;gap:4px}
+  body.mini .pick span{font-size:13px}
+}
+@media(max-height:800px) and (max-width:760px){
+  body.mini{--gap:4px}
+  body.mini main.wrap{margin-block:3px}
+  body.mini .stage .felt:has(#seats>.seat:only-child){--card:39px}
+  body.mini .count,body.mini .entry{padding-block:4px}
+  body.mini #pad button{height:40px}
+  body.mini .advice{padding-block:3px}
+  body.mini .felt:has(.seat:only-child) .topline{height:27px}
+  body.mini .stage:has(#compare button){position:relative}
+  body.mini .stage:has(#compare button) #suggest{padding-right:56px}
+  body.mini .stage:has(#compare button) #suggest span{display:none}
+  body.mini #compare:has(button){position:absolute;bottom:41px;right:7px;background:none;border:0}
+  body.mini #compare button{min-height:29px;padding:3px 7px;border-radius:6px}
+  body.mini #compare button span{display:none}
+  body.mini #compare button.different{box-shadow:none}
+}
 </style></head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -693,7 +782,7 @@ function renderHand(id){
   }
   const personal=personalStand(id);
   const totalText=(soft&&c.length>1&&total<21&&!many?'Soft ':'')+total;
-  const label=seatName(id,many)+(c.length?'<b>'+totalText+'</b>':'');
+  const label=seatName(id,many||mini&&h?.split)+(c.length?'<b>'+totalText+'</b>':'');
   const pick=h&&cfg.seats>1;
   const caption=pick?'<button class="label" data-a="takeSeat" data-v="'+id.split(':')[0]+'" aria-pressed="'+own+'" title="'+(own?'Your seat':'Make this my seat')+'">'+label+'</button>':'<div class="label">'+label+'</div>';
   return '<div class="hand '+(active?'active ':'')+(personal?'personal ':'')+(own?'mine':'')+'">'+caption+
@@ -796,9 +885,8 @@ function countPlay(){
     cell('Golden rule',gold?'S':null,goldenRule?'—':'Off',gold?'goldActive':'')+'</div>'+
     (c?'<div class="returnLine"><span>Combined · Est. chips per 100 hands</span><b>'+pretty(c.v*100,2)+'</b></div>':'')
 }
-let insight='odds',inventoryView='shoe';
+let inventoryView='shoe';
 function showInsight(view){
-  insight=view;
   for(const b of document.querySelectorAll('[data-a="view"]'))b.setAttribute('aria-pressed',b.dataset.v===view);
   const chart=view==='basic';
   $('forecast').hidden=chart;
@@ -807,10 +895,42 @@ function showInsight(view){
   $('insightHelp').setAttribute('aria-label',chart?'Strategy guide':'About card odds');
   fit();
 }
+// Follow the actual input target. A flip reveals a reserved card and consumes
+// no new draw. Never attach another seat's cards to the player's total.
+function oddsTarget(r,cfg){
+  if(r.finished)return {type:'draw',label:'Next round'};
+  if(r.turn==='other')return {type:'draw',label:'Next draw'};
+  if(r.turn==='dealer'){
+    if(!r.dealer.length)return {type:'draw',label:'Dealer upcard'};
+    if(r.dealer.length===1)return {type:'hole',label:'Dealer flip'};
+    return {type:'draw',label:'Dealer draw',dealer:true};
+  }
+  const h=getHand(r,r.turn);
+  const t=score(h.cards);
+  if(cfg.lock&&!t.soft&&t.total>=17&&!h.double)return {type:'',label:'Next draw'};
+  const who=seatName(r.turn,true);
+  const label=h.double?'Double · '+who:h.cards.length<2?'Draw · '+who:
+    who==='You'?'If you hit':'If hit · '+who;
+  return {type:'draw',label,hand:h};
+}
+function projectedTotal(rank,hand,dealer){
+  const {r,cfg}=g,cards=dealer?r.dealer:hand?.cards;
+  if(!cards?.length)return '';
+  const next=cards.concat(rank),{total,soft}=score(next);
+  let tone='',label=(soft?'Soft ':'→ ')+total;
+  if(dealer&&cfg.push&&total===22){tone='even';label='Push 22'}
+  else if(total>21){tone='over';label='Bust'}
+  else if(!dealer&&cfg.charlie&&next.length>=6){tone='made';label='6 cards'}
+  else if(total===21){
+    tone='made';
+    label=next.length===2&&!hand?.split?'BJ':'→ 21';
+  }
+  return '<small class="projection '+tone+'">'+label+'</small>';
+}
 function drawOdds(){
   const {r,cfg}=g,o=cardOdds(g),max=4*cfg.decks;
   const pct=p=>(p*100).toFixed(2)+'%';
-  const reveal=o.hidden&&r.turn==='dealer'&&!opening(r);
+  const target=oddsTarget(r,cfg);
   const peek=o.exclude&&!g.partial?'<button class="peek" data-a="peekClear" aria-pressed="'+o.checked+'" title="Toggle whether the dealer checked and ruled out blackjack">'+
     (o.checked?'✓ No blackjack':'Peek clear?')+'</button>':'';
   function group(type,title,list,empty){
@@ -827,17 +947,21 @@ function drawOdds(){
     const subtitle=cut?(tie?tie+' · ':'')+'<em>'+pct(coverage)+' total</em>':'';
     const cards=top.map(x=>{
       const lead=x.w===top[0].w&&x.w!==top[1]?.w;
+      const result=type==='hole'?projectedTotal(x.rank,null,true):
+        projectedTotal(x.rank,target.hand,target.dealer);
       return '<div class="pick'+(lead?' lead':'')+'"><b>'+x.rank+'</b><span>'+pct(x.p)+
-        '<i><i style="width:'+pct(x.p)+'"></i></i></span></div>';
+        '<i><i style="width:'+pct(x.p)+'"></i></i>'+result+'</span></div>';
     }).join('');
-    return '<div class="oddsGroup '+type+'"><div class="oddsHead"><strong>'+title+'</strong>'+
+    const isTarget=cards&&type===target.type;
+    return '<div class="oddsGroup '+type+(isTarget?' current':'')+'"><div class="oddsHead"><strong>'+
+      (isTarget?'<span class="nextMark" aria-label="Next card entry">'+icon('arrow')+'</span>':'')+title+'</strong>'+
       (type==='hole'?peek:'')+'<small title="Chance of any displayed rank">'+subtitle+'</small></div>'+
       (cards?'<div class="picks">'+cards+'</div>':'<div class="noPick">'+empty+'</div>')+'</div>';
   }
   const holeEmpty=r.dealer.length>1?'Revealed · '+r.dealer[1]:!o.hidden?'Waiting for the upcard':o.issue;
   const drawEmpty=g.partial?'Track from a fresh shoe to see odds':o.issue||'Only the hole card remains';
-  put('predictions',group('hole',reveal?'Dealer flip':'Dealer hole card',o.hole,holeEmpty)+
-    group('draw',r.finished?'Next round':r.dealer.length>1?'Dealer draw':'Next draw',o.draw,drawEmpty));
+  put('predictions',group('hole',target.type==='hole'?target.label:'Dealer hole card',o.hole,holeEmpty)+
+    group('draw',target.type==='hole'?'Next draw':target.label,o.draw,drawEmpty));
   const exposed=inventoryView==='seen';
   const tabBtn=(id,txt)=>'<button data-a="inventory" data-v="'+id+'" aria-pressed="'+(inventoryView===id)+'">'+txt+'</button>';
   const heading='<div class="stockHead">'+tabBtn('shoe','Shoe')+tabBtn('seen','Exposed · '+cardList(r).length)+
@@ -1111,7 +1235,8 @@ const commands={
   inventory:v=>{inventoryView=v;drawOdds();fit()},
   peekClear:()=>{commit('peekClear');focusAction()},
   oddsInfo:()=>show('Next card odds',
-    '<h3>Which card will I see?</h3><p>Next draw is a new card off the shoe. Dealer hole card is the card already face down. When you stand and the dealer flips it, read the dealer row. A new round assumes the same shoe until you select New shoe.</p>'+
+    '<h3>Which card will I see?</h3><p>The arrow follows the next card entry. Before you choose a move, the draw row shows what a hit would do to the active hand. After you stand, the arrow moves to the next seat or the dealer flip. Dealer hole card is the card already face down. A new round assumes the same shoe until you select New shoe.</p>'+
+    '<p>Each small total shows the hand that rank would make. BJ means a two-card blackjack. A bust refers to the hand in that row. The dealer row always shows the dealer’s outcome.</p>'+
     '<h3>How to read the three ranks</h3><p>Each percentage is the chance of that exact rank. The total is the chance of any of the ranks shown in that row. Tens, jacks, queens and kings are separate. Equal chances share a place. If more ranks tie than fit, the three shown follow keypad order.</p>'+
     '<p>With a fair shuffle, each unseen card is equally likely. For example, 30 remaining queens among 400 unseen cards give a 7.50% chance of a queen. Hi-Lo summarizes those same cards, so counting it twice would distort the odds.</p>'+
     '<h3>Did the dealer check?</h3><p>Use Peek clear? after the dealer checks and rules out blackjack. Vesper assumes a clear check once a player acts under peek rules. Tap again to correct it. With an ace showing, a cleared peek rules out a ten-value hole card. The next draw accounts for the reserved card. Without that information both rows can match.</p>'+
