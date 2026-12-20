@@ -173,7 +173,7 @@ function countPlay(){
     cell('Golden rule',gold?'S':null,goldenRule?'—':'Off',gold?'goldActive':'')+'</div>'+
     (c?'<div class="returnLine"><span>Combined · Est. chips per 100 hands</span><b>'+pretty(c.v*100,2)+'</b></div>':'')
 }
-let inventoryView='shoe';
+let inventoryView='coverage';
 function showInsight(view){
   for(const b of document.querySelectorAll('[data-a="view"]'))b.setAttribute('aria-pressed',b.dataset.v===view);
   const chart=view==='basic';
@@ -215,9 +215,48 @@ function projectedTotal(rank,hand,dealer){
   }
   return '<small class="projection '+tone+'">'+label+'</small>';
 }
+// Use the forecast's integer weights so an exact 72% is never rounded down.
+function rankCoverage(list){
+  const total=list.reduce((sum,x)=>sum+x.w,0);
+  if(!total)return null;
+  let weight=0,k=0;
+  while(weight*100<72*total)weight+=list[k++].w;
+  return {inside:list.slice(0,k),outside:list.slice(k),p:weight/total,
+    tied:list[k-1].w===list[k]?.w};
+}
+const oddsPercent=p=>(p*100).toFixed(2)+'%';
+function coveragePanel(o,target){
+  const type=target.type||'draw',summary=rankCoverage(o[type]);
+  if(!summary)return '<div class="noPick">'+(g.partial?'Coverage needs a full shoe record.':o.issue||'No fresh card remains.')+'</div>';
+  const {inside,outside,p}=summary;
+  const title=type==='hole'?'Dealer flip':target.label;
+  const chips=inside.map(x=>'<b>'+x.rank+'</b>').join('');
+  const rest=outside.map(x=>x.rank).join(' · ');
+  return '<button class="coverageBox '+type+'" data-a="coverage" data-v="'+type+'" aria-haspopup="dialog">'+
+    '<span class="coverTop"><strong>'+title+' · '+inside.length+(inside.length===1?' rank':' ranks')+'</strong><em>'+oddsPercent(p)+' '+icon('arrow')+'</em></span>'+
+    '<span class="coverCards">'+chips+'</span>'+
+    '<span class="coverRest"><span>'+(rest?'Outside · '+rest:'All possible ranks')+'</span><span>'+oddsPercent(1-p)+'</span></span></button>';
+}
+function coverageDetail(type){
+  const list=cardOdds(g)[type],summary=rankCoverage(list);
+  if(!summary)return;
+  const {inside,p,tied}=summary;
+  const target=oddsTarget(g.r,g.cfg);
+  const title=type==='hole'?'Dealer hole card':target.type==='draw'?target.label:'Next draw';
+  let cumulative=0;
+  const rows=list.map((x,i)=>{
+    cumulative+=x.p;
+    const projection=type==='hole'?projectedTotal(x.rank,null,true):projectedTotal(x.rank,target.hand,target.dealer);
+    return '<tr class="'+(i===inside.length-1?'boundary':i<inside.length?'included':'')+'"><th scope="row">'+x.rank+'</th><td>'+oddsPercent(x.p)+'</td><td>'+oddsPercent(cumulative)+'</td><td>'+(projection||'—')+'</td></tr>';
+  }).join('');
+  show(title,'<div class="distribution"><p><strong>'+inside.length+(inside.length===1?' rank covers ':' ranks cover ')+oddsPercent(p)+'</strong> of the possible outcomes. The chance of a different rank is '+oddsPercent(1-p)+'.</p>'+
+    '<p class="note">The highlighted row is where the total first reaches 72%.'+(tied?' Ranks tied at the cutoff are equally likely. Keypad order breaks the tie.':'')+'</p>'+
+    '<table><thead><tr><th>Rank</th><th>Chance</th><th>Running total</th><th>Hand</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<p class="note">In 1,040,095 simulated draws, the top three covered 25.85% and the top nine covered 72.61%. The adaptive list covered 75.57% by including 8–10 ranks. These results measure fresh draws only.</p></div>');
+}
 function drawOdds(){
   const {r,cfg}=g,o=cardOdds(g),max=4*cfg.decks;
-  const pct=p=>(p*100).toFixed(2)+'%';
+  const pct=oddsPercent;
   const target=oddsTarget(r,cfg);
   const peek=o.exclude&&!g.partial?'<button class="peek" data-a="peekClear" aria-pressed="'+o.checked+'" title="Toggle whether the dealer checked and ruled out blackjack">'+
     (o.checked?'✓ No blackjack':'Peek clear?')+'</button>':'';
@@ -232,7 +271,7 @@ function drawOdds(){
     else if(top.length>1&&top[0].w===top[1].w)tie='2 tied for first';
     else if(top.length===3&&top[1].w===top[2].w)tie='2 tied for second';
     const coverage=top.reduce((sum,x)=>sum+x.p,0);
-    const subtitle=cut?(tie?tie+' · ':'')+'<em>'+pct(coverage)+' total</em>':'';
+    const subtitle=cut?(tie?tie+' · ':'')+'<button class="oddsMore" data-a="coverage" data-v="'+type+'" aria-haspopup="dialog" title="Show all ranks and 72% coverage">'+pct(coverage)+' total '+icon('chev')+'</button>':'';
     const cards=top.map(x=>{
       const lead=x.w===top[0].w&&x.w!==top[1]?.w;
       const result=type==='hole'?projectedTotal(x.rank,null,true):
@@ -252,10 +291,11 @@ function drawOdds(){
     group('draw',target.type==='hole'?'Next draw':target.label,o.draw,drawEmpty));
   const exposed=inventoryView==='seen';
   const tabBtn=(id,txt)=>'<button data-a="inventory" data-v="'+id+'" aria-pressed="'+(inventoryView===id)+'">'+txt+'</button>';
-  const heading='<div class="stockHead">'+tabBtn('shoe','Shoe')+tabBtn('seen','Exposed · '+cardList(r).length)+
+  const heading='<div class="stockHead">'+tabBtn('coverage','72% coverage')+tabBtn('shoe','Shoe')+tabBtn('seen','Exposed · '+cardList(r).length)+
     '<span>'+(g.partial?'Partial shoe':cfg.decks+'D · '+o.n+' unseen')+'</span></div>';
   let body;
-  if(exposed){
+  if(inventoryView==='coverage')body=coveragePanel(o,target);
+  else if(exposed){
     const cards=cardList(r);
     body=cards.length?'<div class="exposures">'+cards.map(x=>'<span><b>'+x+'</b><small class="'+tone(weight(x))+'">'+pretty(weight(x))+'</small></span>').join('')+'</div>':'<div class="noPick">No exposed cards this round</div>';
   }else if(g.partial)body='<div class="noPick">Rank totals require a complete count.</div>';

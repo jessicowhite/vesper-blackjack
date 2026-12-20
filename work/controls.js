@@ -131,12 +131,14 @@ function keys(){
 }
 const commands={
   view:showInsight,
+  coverage:coverageDetail,
   inventory:v=>{inventoryView=v;drawOdds();fit()},
   peekClear:()=>{commit('peekClear');focusAction()},
   oddsInfo:()=>show('Next card odds',
     '<h3>Which card will I see?</h3><p>The arrow follows the next card entry. Before you choose a move, the draw row shows what a hit would do to the active hand. After you stand, the arrow moves to the next seat or the dealer flip. Dealer hole card is the card already face down. A new round assumes the same shoe until you select New shoe.</p>'+
     '<p>Each small total shows the hand that rank would make. BJ means a two-card blackjack. A bust refers to the hand in that row. The dealer row always shows the dealer’s outcome.</p>'+
     '<h3>How to read the three ranks</h3><p>Each percentage is the chance of that exact rank. The total is the chance of any of the ranks shown in that row. Tens, jacks, queens and kings are separate. Equal chances share a place. If more ranks tie than fit, the three shown follow keypad order.</p>'+
+    '<h3>What does 72% coverage mean?</h3><p>Vesper adds ranks from most to least likely until their combined chance reaches at least 72%. A fresh shoe needs ten ranks. Tap either row’s total to see how each rank adds to the chance. The top three keep their own probabilities.</p>'+
     '<p>With a fair shuffle, each unseen card is equally likely. For example, 30 remaining queens among 400 unseen cards give a 7.50% chance of a queen. Hi-Lo summarizes those same cards, so counting it twice would distort the odds.</p>'+
     '<h3>Did the dealer check?</h3><p>Use Peek clear? after the dealer checks and rules out blackjack. Vesper assumes a clear check once a player acts under peek rules. Tap again to correct it. With an ace showing, a cleared peek rules out a ten-value hole card. The next draw accounts for the reserved card. Without that information both rows can match.</p>'+
     '<p class="note">Shoe includes the hidden card until it is revealed. Exposed groups this round’s cards by hand. The forecast assumes a complete record from the shuffle. It leaves the strategy recommendations unchanged.</p>'),

@@ -12,12 +12,33 @@ with sync_playwright() as pw:
     act=lambda a:p.locator('[data-a="'+a+'"]:visible').first.click()
     keys=p.keyboard.type
     assert 'All 13 tied' in p.inner_text('#predictions')
+    assert p.locator('.coverCards b').count()==10
+    assert '76.92%' in p.inner_text('.coverTop') and '23.08%' in p.inner_text('.coverRest')
+    assert ev("""()=>{
+      const exact=rankCoverage([{rank:'A',w:72},{rank:'2',w:28}]);
+      return exact.inside.length===1&&exact.p===0.72&&rankCoverage([])===null;
+    }""")
+    p.locator('.coverageBox').click()
+    assert p.locator('dialog tbody tr').count()==13
+    assert p.inner_text('dialog tr.boundary th')=='10'
+    act('close')
+    p.locator('[data-v="shoe"]').click()
+    assert p.locator('.stocks b').count()==13
+    p.locator('[data-v="coverage"]').click()
     act('other');keys('A23456789TJKQ'*4+'A23456789TJQ'+'23456789TJQ'+'3456789TJQ'+'3456789');act('other')
     keys('4A6')
     assert p.locator('.hole .pick').count()==3
     assert p.locator('.hole .pick b').all_text_contents()==p.locator('.draw .pick b').all_text_contents()
     assert p.locator('.draw.current').count()==1
     act('peekClear')
+    p.locator('.hole .oddsMore').click()
+    assert p.locator('dialog tbody tr').count()==9
+    assert ev("document.querySelector('.boundary th').textContent===rankCoverage(cardOdds(g).hole).inside.at(-1).rank")
+    act('close')
+    p.locator('.draw .oddsMore').click()
+    assert p.locator('dialog tbody tr').count()==13
+    p.screenshot(path='work/coverage-modal.png')
+    act('close')
     assert all(x not in ('10','J','Q','K') for x in p.locator('.hole .pick b').all_text_contents())
     assert p.inner_text('.hole .picks')!=p.inner_text('.draw .picks')
     p.screenshot(path='work/odds.png')
@@ -35,6 +56,8 @@ with sync_playwright() as pw:
     assert p.get_attribute('.peek','aria-pressed')=='false'
     act('stand')
     assert p.locator('.hole.current').count()==1
+    assert 'Dealer flip' in p.inner_text('.coverTop')
+    assert p.locator('.coverCards b').all_text_contents()==ev('rankCoverage(cardOdds(g).hole).inside.map(x=>x.rank)')
     assert p.locator('.draw .projection').count()==0
     assert p.get_attribute('.peek','aria-pressed')=='true'
     keys('9')
@@ -53,6 +76,7 @@ with sync_playwright() as pw:
     act('oddsInfo');act('close')
     act('count');act('partial')
     assert p.locator('.pick').count()==0
+    assert p.locator('.coverageBox').count()==0
     keys('u')
     assert p.locator('.pick').count()==3
     act('shoe');act('reset')
@@ -63,6 +87,9 @@ with sync_playwright() as pw:
     p.locator('[data-v="seen"]').click()
     assert p.locator('.exposures b').count()==3
     act('compact')
+    p.locator('.draw .oddsMore').click()
+    assert p.is_visible('dialog .distribution')
+    act('close')
     for w,h in [(1280,720),(390,844),(360,740)]:
         p.set_viewport_size(dict(width=w,height=h))
         p.wait_for_timeout(80)
@@ -75,6 +102,6 @@ with sync_playwright() as pw:
     assert p.locator('.draw .projection').all_text_contents()==['→ 15','→ 17','→ 18']
     keys('8')
     assert 'Next round' in p.inner_text('.draw.current')
-    assert p.locator('.projection').count()==0
+    assert p.locator('#predictions .projection').count()==0
     assert not errors,errors
     print('Passed forecast, peek, keyboard, undo, persistence, exposed, partial, shuffle, views and mobile checks.')

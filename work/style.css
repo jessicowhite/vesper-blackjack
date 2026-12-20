@@ -308,7 +308,42 @@ body.mini .insights{flex:none}
 }
 @media(max-width:370px){.oddsHead{flex-wrap:wrap}.insightNav button[data-a="view"] .ico{display:none}.pick{flex-direction:column}.stockHead{flex-wrap:wrap}}
 .oddsHead{flex-wrap:wrap;row-gap:3px}
-.oddsHead em{font-style:normal;color:var(--accent)}
+.oddsMore{font:inherit;color:var(--accent);gap:2px;padding:2px 0}
+.oddsMore svg{width:13px;height:13px}
+.oddsMore:hover{text-decoration:underline}
+.stockHead{flex-wrap:wrap;gap:3px}
+.stockHead button{font-size:14px;padding-inline:7px}
+.coverageBox{--shade:#c8b7ff;display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:6px;padding:7px 10px;background:#27252f;border:1px solid #494156;border-radius:9px;text-align:left}
+.coverageBox.hole{--shade:#f6c88b;background:#2e2823;border-color:#594834}
+.coverageBox:hover{border-color:var(--shade)}
+.coverTop,.coverRest,.coverCards,.coverTop em{display:flex;align-items:center}
+.coverTop,.coverRest{justify-content:space-between;gap:6px}
+.coverTop strong{font-size:15px}
+.coverTop em{font:600 17px var(--num);color:var(--shade);gap:4px}
+.coverTop svg{height:16px;width:16px}
+.coverCards{gap:4px}
+.coverCards b{flex:1;max-width:40px;min-width:0;text-align:center;background:#ffffff0c;box-shadow:inset 0 0 0 1px #ffffff18;border-radius:4px;color:#fff9ec;font:600 17px/1.55 var(--serif)}
+.coverRest{font:13px var(--num);color:#cfcacf;white-space:normal}
+.coverRest span:last-child{color:var(--fg)}
+.distribution strong{color:var(--green)}
+.distribution table{width:100%;text-align:right;border-collapse:collapse;font:15px var(--num);font-variant-numeric:tabular-nums}
+.distribution th,.distribution td{padding:5px 8px}
+.distribution th:first-child{text-align:left}
+.distribution thead th{font:14px Calibri,sans-serif;color:var(--muted)}
+.distribution tbody tr{color:#bdb9bd;border-top:1px solid #ffffff12}
+.distribution .included{background:#ffffff05;color:var(--fg)}
+.distribution .boundary{background:#234238;color:#a9f5d6;font-weight:600;box-shadow:inset 3px 0 var(--green)}
+.distribution .projection{white-space:nowrap;font-size:14px}
+@media(max-width:460px){
+  .stockHead button{font-size:13px;padding-inline:4px}
+  .stockHead span{font-size:11px}
+  .coverageBox{padding:6px}
+  .coverCards{gap:3px}
+  .coverCards b{font-size:15px}
+  dialog:has(.distribution){padding:15px}
+  .distribution th,.distribution td{padding:5px 3px;font-size:14px}
+  .distribution thead th{font-size:12px}
+}
 .oddsHead:has(.peek) small{font-size:12px}
 .oddsHead small{white-space:nowrap}
 .oddsGroup:has(.peek) strong{font-size:14px}

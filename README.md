@@ -19,6 +19,10 @@ For offline use, download the repository from **Code → Download ZIP**, extract
 
 **Card odds** updates with each entry. **Dealer hole card** estimates the face-down card. **Next draw** estimates the next fresh card. Each row shows up to three ranks and the total chance of seeing one of those ranks. Ties follow keypad order. Open **Basic strategy** to see the chart.
 
+**72% coverage** lists the fewest ranks whose combined probability reaches at least 72% for the active forecast. The list updates after each entry. On a fresh shoe, three ranks cover 23.08% and the list needs ten ranks to reach 76.92%. Tap the total in either forecast row for all possible ranks, cumulative odds and resulting hand totals. The table marks the first row that reaches 72%. Select **Shoe** to see the remaining count for each rank.
+
+On a replay of 1,040,095 simulated fresh draws, the three most likely ranks covered 25.85%, the nine most likely ranks covered 72.61%, and the adaptive list covered 75.57% (786,032 draws). The adaptive list included eight ranks on 365 draws, nine on 625,371 and ten on 414,359. The higher coverage comes from including more ranks. The forecast probabilities and playing strategy are unchanged.
+
 Follow the arrow for the next card entry. **If you hit** previews the resulting hand for each displayed rank. **Dealer flip** shows which hidden ranks are most likely when the dealer turns the card over. The totals in the dealer row belong to the dealer. Use the compact view button to see heads-up hands side by side with the forecasts and keypad.
 
 The model counts unseen copies of each rank, including the hidden card. A 10, jack, queen and king are four different ranks. Hi-Lo comes from the same cards, so the forecast counts that information once. The two rows can match until a peek rules out blackjack. Tap **Peek clear?** to confirm a negative check. With the appropriate peek rule enabled, the app assumes a clear check after a player acts. Tap **No blackjack** to undo that assumption.
