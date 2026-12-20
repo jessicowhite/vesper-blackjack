@@ -81,9 +81,30 @@ function saveSeats(seats,me){
   fixed=false;save();draw();
   toast('You’re in seat '+(me+1)+' of '+seats+'.')
 }
+function joinMidShoe(){
+  const seen=metrics(g).seen;
+  if(!seen&&!g.midShoe)return startMidShoe(false);
+  const active=g.midShoe&&!g.partial;
+  const keep=active?'Continue tracking':'Keep these cards';
+  show(active?'Tracking mid-shoe':'Join mid-shoe?',
+    '<p>Keep the original <b>'+g.cfg.decks+' decks</b>, seats and table rules. Count only the cards you see. Cards dealt before you joined stay unknown.</p>'+
+    '<div class="formula">'+seen+' cards recorded · '+pretty(metrics(g).rc)+' observed</div>'+
+    '<p>'+(active?'Continue if you’re still at this table.':'Keep these cards if they belong to the shoe you joined. This enables count estimates and card odds.')+' Start at zero if you switched tables. You can undo with U.</p>'+
+    '<div class="joinChoices"><button class="secondary" data-a="joinZero">Start at zero</button><button class="primary" data-a="'+(active?'close':'joinKeep')+'">'+keep+'</button></div>'+
+    '<p class="note">When the dealer shuffles, select New shoe to resume full tracking.</p>'+
+    (active?'<button class="secondary" data-a="count">How the count works</button>':''));
+}
+function startMidShoe(keep){
+  snapshot(true);
+  if(!keep)g=shoe(g.cfg,g.num+(metrics(g).seen?1:0));
+  g.midShoe=true;
+  g.partial=false;
+  if(modal.open)modal.close();
+  fixed=false;alertKey='';save();draw();focusAction();
+}
 function history(){
   const list=[...g.history,g.r];
-  show('Round history','<p>Shoe '+num(g.num)+' · '+metrics(g).seen+' exposed cards</p>'+
+  show('Round history','<p>Shoe '+num(g.num)+' · '+metrics(g).seen+(g.midShoe?' cards since joining':' exposed cards')+'</p>'+
     list.map((r,i)=>{
       const row=(name,c)=>'<div class="row"><span>'+name+'</span><b>'+c.join('  ')+' &nbsp; · &nbsp; '+score(c).total+'</b></div>';
       return '<h3>Round '+num(i+1)+(i===list.length-1?' · Current':'')+' &nbsp; '+pretty(cardList(r).reduce((a,v)=>a+weight(v),0))+'</h3>'+
@@ -97,22 +118,24 @@ function info(){
   const {m,n,high,low,highDealt,lowDealt,start,change,run,truth,pct}=countLesson();
   const sample=n>0&&!g.partial;
   const lesson=sample?
-    '<h3>True count &nbsp; '+pretty(m.tc,2)+'</h3><p>'+truth+' Divide the running count by the decks left.</p>'+
+    '<h3>Estimated true count &nbsp; '+pretty(m.tc,2)+'</h3><p>'+truth+' Divide the '+(g.midShoe?'observed':'running')+' count by all unseen decks.</p>'+
     '<div class="formula">'+pretty(m.rc)+' ÷ '+m.left.toFixed(2)+' ≈ '+pretty(m.tc,2)+'</div>'+
     '<p>The same +3 spread across six decks means half an extra high card per deck. With one deck left, it means three.</p>'+
-    '<h3>What’s left in the shoe?</h3>'+
+    '<h3>Which cards are unseen?</h3>'+
     [['High · 10, J, Q, K, A',high],['Middle · 7, 8, 9',n-high-low],['Low · 2 through 6',low]].map(([name,num])=>'<div class="row">'+name+'<b>'+num+' · '+pct(num)+'</b></div>').join('')+
     '<p>Both you and the dealer draw from this mix. A ten turns 11 into 21, but it busts a hard 16. The count can’t tell who gets the ten or who wins.</p>':
     '<h3>True count unavailable</h3><p>'+truth+'</p>';
-  show('Read the count','<h3>This round &nbsp; '+change+'</h3>'+
+  show('Read the count',(g.midShoe?'<h3>Joined mid-shoe</h3><p>You’ve recorded '+m.seen+' cards since joining. The '+n+' unseen cards include earlier discards and cards still to come. The dealer’s actual shoe depth and earlier count are unknown.</p>'+
+    '<p>Vesper assumes a fair shuffle. It starts your observed count at zero and estimates the mix from the ranks you enter. Select New shoe when the dealer shuffles.</p>':'')+
+    '<h3>This round &nbsp; '+change+'</h3>'+
     '<p>'+(cardList(g.r).length?'The running count '+(start===m.rc?'stayed at '+pretty(start):'went from '+pretty(start)+' to '+pretty(m.rc))+'.':'The count starts at '+pretty(start)+' this round.')+' A new round keeps the count. A shuffle resets it.</p>'+
-    '<h3>Running count &nbsp; '+pretty(m.rc)+'</h3><p>'+run+'</p>'+
+    '<h3>'+(g.midShoe?'Observed':'Running')+' count &nbsp; '+pretty(m.rc)+'</h3><p>'+run+'</p>'+
     '<div class="formula">'+lowDealt+' low − '+highDealt+' high = '+pretty(m.rc)+'</div>'+
     '<p>Count each visible card once. A 2 through 6 adds 1. A 7, 8 or 9 changes nothing. A ten, face card or ace takes 1 away.</p>'+lesson+
-    '<p class="note">The estimate assumes you started at the shuffle and recorded every exposed card. If you joined late or missed cards, mark this shoe partial.</p>'+
-    '<button class="secondary" data-a="partial">'+(g.partial?'Restore full shoe estimate':'Mark as partial shoe')+'</button>'+
+    '<p class="note">'+(g.midShoe?'':'Joined late? Use Join mid-shoe below the keypad. ')+'If your entries are unreliable, Partial shoe pauses count estimates and uses Basic only.</p>'+
+    '<button class="secondary" data-a="partial">'+(g.partial?'Resume count estimates':'Mark as partial shoe')+'</button>'+
     '<h3>How to read your plays</h3><p>Basic uses the usual mix of cards. True count estimates the balance of highs and lows, keeping the usual share of middle cards where possible. It treats each rank in a group equally. This is a model, not a published index chart.</p>'+
-    '<p>Combined uses the same strategy calculation with the individual ranks left after your entries. The count is already reflected in those ranks. The difference from the next move is measured in chips per 100 one-chip hands. A close call means less than one chip separates them.</p>'+
+    '<p>Combined uses the same strategy calculation with the unseen ranks. The count is already reflected in those ranks. The difference from the next move is measured in chips per 100 one-chip hands. A close call means less than one chip separates them.</p>'+
     '<p class="note">Golden rule is your personal reminder. It does not change the calculations. <a target="_blank" rel="noopener" href="https://wizardofodds.com/games/blackjack/card-counting/high-low/">Hi-Lo method</a></p>')
 }
 function guide(){
@@ -141,7 +164,7 @@ const commands={
     '<h3>What does 72% coverage mean?</h3><p>Vesper adds ranks from most to least likely until their combined chance reaches at least 72%. A fresh shoe needs ten ranks. Tap either row’s total to see how each rank adds to the chance. The top three keep their own probabilities.</p>'+
     '<p>With a fair shuffle, each unseen card is equally likely. For example, 30 remaining queens among 400 unseen cards give a 7.50% chance of a queen. Hi-Lo summarizes those same cards, so counting it twice would distort the odds.</p>'+
     '<h3>Did the dealer check?</h3><p>Use Peek clear? after the dealer checks and rules out blackjack. Vesper assumes a clear check once a player acts under peek rules. Tap again to correct it. With an ace showing, a cleared peek rules out a ten-value hole card. The next draw accounts for the reserved card. Without that information both rows can match.</p>'+
-    '<p class="note">Shoe includes the hidden card until it is revealed. Exposed groups this round’s cards by hand. The forecast assumes a complete record from the shuffle. It leaves the strategy recommendations unchanged.</p>'),
+    '<p class="note">Shoe includes the hidden card until it is revealed. In mid-shoe mode it also includes cards missed before joining. Exposed groups this round’s cards by hand. The forecast leaves the strategy recommendations unchanged.</p>'),
   explain,
   table:()=>table(),players:v=>table(+v,Math.min(+v,chosen('seatPick'))-1),
   seatPick:v=>table(chosen('players'),+v-1),
@@ -150,8 +173,9 @@ const commands={
   rules:()=>rules(g.cfg),apply,history,keys,count:info,guide,undo,
   compact:()=>{mini=!mini;save();draw()},
   close:()=>modal.close(),tab:v=>{tab=v;fixed=true;draw()},
-  shoe:()=>show('Start a new shoe?','<p>This resets all rounds and counts for this shoe. Keep the current game and rules.</p>'+footer('reset','Start new shoe')),
-  reset:()=>{snapshot(true);g=shoe(g.cfg,g.num+1);modal.close();save();fixed=false;draw()},
+  join:joinMidShoe,joinZero:()=>startMidShoe(false),joinKeep:()=>startMidShoe(true),
+  shoe:()=>show('Start a new shoe?','<p>'+(g.midShoe?'After a shuffle, this ends mid-shoe mode and starts a full count at zero.':'This resets all rounds and counts for this shoe.')+' Your game, seats and rules stay the same.</p>'+footer('reset','Start new shoe')),
+  reset:()=>{snapshot(true);g=shoe(g.cfg,g.num+1);modal.close();save();fixed=false;alertKey='';draw();focusAction()},
   partial:()=>{modal.close();commit('partial')},
   next:()=>{if(!g.r.finished&&g.r.turn!=='dealer'&&opening(g.r))return show('Close an incomplete deal?','<p>The entered cards will stay in the count. If you missed cards, mark the shoe partial under Hi-Lo count.</p>'+footer('finish','Next round'));commit('next')},
   finish:()=>{modal.close();commit('next')}

@@ -63,7 +63,18 @@ aside,.left{min-width:0;display:flex;flex-direction:column;gap:var(--gap)}
 #pad small{font:14px var(--num)}.pos,.H{color:var(--green)}.neg,.R{color:var(--red)}.neutral{color:var(--muted)}
 button.primary,.dialogfoot button.primary{background:linear-gradient(115deg,#f2d09b,#deb47b);color:#261e15;border:1px solid #f3d19f}
 button.primary:hover,.dialogfoot button.primary:hover{color:#140e07;background:#f6d59e}
-#next{min-width:155px}.entrybottom{gap:12px}#partial{margin-left:auto}#partial button{background:none;border:0;color:var(--gold);padding:0}
+#next{min-width:155px;margin-left:auto}.entrybottom{gap:9px}
+#partial{margin-left:auto}#partial:not(:empty){margin-right:10px}
+#partial button{background:none;border:0;color:var(--gold);padding:0;font-size:14px}
+.entrybottom #joinMid{color:var(--gold);background:#352e26;border-color:#796046}
+.entrybottom #joinMid:hover{background:#483828}
+.entrybottom #joinMid[aria-pressed=true]{color:var(--green);background:#213a33;border-color:#487569}
+#joinMid .ico{width:16px;height:16px}
+.joinHint{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;color:var(--gold);margin-top:4px}
+.joinHint .ico{width:14px;height:14px}
+body.mini .joinHint{display:none}
+.joinChoices{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0}
+.joinChoices button{flex:1;padding:9px 12px;font-weight:600}
 h2{font:600 20px Calibri,'Segoe UI',sans-serif;margin:0;gap:10px}
 h2 .ico{color:var(--gold);width:21px;height:21px}
 .heading{height:28px}.icon{width:31px;padding:0;color:var(--muted)}
@@ -456,4 +467,16 @@ body.mini #pad small{font-size:12px}
   body.mini #compare button{min-height:29px;padding:3px 7px;border-radius:6px}
   body.mini #compare button span{display:none}
   body.mini #compare button.different{box-shadow:none}
+}
+@media(max-width:480px){
+  .entrybottom button{padding:0 6px;font-size:14px;gap:4px}
+  .entrybottom #joinMid{flex:1}
+  .entrybottom .ico{width:15px;height:15px}
+  #partial button{font-size:12px}
+  .entrytop{flex-wrap:wrap}
+}
+@media(max-width:390px){
+  .entrybottom button{flex:1;padding:0 3px;font-size:13px}
+  .entrybottom .ico{display:none}
+  .entrybottom #joinMid{flex:1.23}
 }

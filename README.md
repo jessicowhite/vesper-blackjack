@@ -15,6 +15,14 @@ For offline use, download the repository from **Code → Download ZIP**, extract
 
 **Combined** highlights the play with the highest estimated return using the remaining card mix. Basic strategy and the Hi-Lo true count estimate appear alongside it. The Golden Rule flashes a Stand reminder on 12 and 13. It never changes the selected play. A partial shoe falls back to Basic.
 
+## Join a table already in play
+
+Select **Join mid-shoe** below the keypad. On an empty table, tracking starts immediately at zero. If you already entered cards from this shoe, select **Keep these cards**. Choose **Start at zero** when switching tables. Both keep your game, original deck count, seats and rules. **U** undoes the change.
+
+The observed count starts with your first entry. Leaving the original number of decks in place lets the estimate include missed discards among the unseen cards. For example, after seeing 52 cards in an eight-deck game, a +7 observed count gives an estimated +1.00 per unseen deck, even if several decks were dealt before you arrived. Vesper cannot recover the dealer’s actual running count or shoe depth. Combined and the rank forecasts use the same unseen pool.
+
+Choose **New round** between hands and **New shoe** when you see a shuffle. The latter leaves mid-shoe mode and restarts full tracking at zero. **Partial shoe** remains available to pause estimates if you lose track.
+
 ## Read the top three ranks
 
 **Card odds** updates with each entry. **Dealer hole card** estimates the face-down card. **Next draw** estimates the next fresh card. Each row shows up to three ranks and the total chance of seeing one of those ranks. Ties follow keypad order. Open **Basic strategy** to see the chart.
@@ -51,6 +59,7 @@ python work/decisiontest.py
 python work/goldtest.py
 python work/coachtest.py
 python work/test_forecast.py
+python work/test_join.py
 node work/odds-test.cjs
 node work/odds-test.cjs --benchmark
 ```

@@ -135,8 +135,8 @@ function countLesson(){
   const diff=Math.abs(m.tc);
   const amount=diff<1?'Less than 1':diff===1?'1':'About '+Number(diff.toFixed(1));
   const truth=g.partial?'Missing cards make the mix uncertain.':
-    !n?'No cards left. Start a new shoe.':!m.rc?'Equal numbers of highs and lows left.':
-    amount+' extra '+left+' '+(diff<=1||Number(diff.toFixed(1))===1?'card':'cards')+' per deck left.';
+    !n?'No cards left. Start a new shoe.':!m.rc?'The unseen cards include equal numbers of highs and lows.':
+    amount+' extra '+left+' '+(diff<=1||Number(diff.toFixed(1))===1?'card':'cards')+' per unseen deck.';
   const pct=x=>(100*x/n).toFixed(1)+'%';
   const mix=g.partial?'Partial shoe':!n?'Shoe empty':'High '+pct(high)+' · Low '+pct(low);
   return {m,n,high,low,highDealt,lowDealt,start,change,run,truth,mix,pct}
@@ -227,7 +227,7 @@ function rankCoverage(list){
 const oddsPercent=p=>(p*100).toFixed(2)+'%';
 function coveragePanel(o,target){
   const type=target.type||'draw',summary=rankCoverage(o[type]);
-  if(!summary)return '<div class="noPick">'+(g.partial?'Coverage needs a full shoe record.':o.issue||'No fresh card remains.')+'</div>';
+  if(!summary)return '<div class="noPick">'+(g.partial?'Partial shoe · Coverage paused':o.issue||'No fresh card remains.')+'</div>';
   const {inside,outside,p}=summary;
   const title=type==='hole'?'Dealer flip':target.label;
   const chips=inside.map(x=>'<b>'+x.rank+'</b>').join('');
@@ -286,12 +286,12 @@ function drawOdds(){
       (cards?'<div class="picks">'+cards+'</div>':'<div class="noPick">'+empty+'</div>')+'</div>';
   }
   const holeEmpty=r.dealer.length>1?'Revealed · '+r.dealer[1]:!o.hidden?'Waiting for the upcard':o.issue;
-  const drawEmpty=g.partial?'Track from a fresh shoe to see odds':o.issue||'Only the hole card remains';
+  const drawEmpty=g.partial?'Estimates paused · Use Join mid-shoe if you joined late':o.issue||'Only the hole card remains';
   put('predictions',group('hole',target.type==='hole'?target.label:'Dealer hole card',o.hole,holeEmpty)+
     group('draw',target.type==='hole'?'Next draw':target.label,o.draw,drawEmpty));
   const exposed=inventoryView==='seen';
   const tabBtn=(id,txt)=>'<button data-a="inventory" data-v="'+id+'" aria-pressed="'+(inventoryView===id)+'">'+txt+'</button>';
-  const heading='<div class="stockHead">'+tabBtn('coverage','72% coverage')+tabBtn('shoe','Shoe')+tabBtn('seen','Exposed · '+cardList(r).length)+
+  const heading='<div class="stockHead">'+tabBtn('coverage','72% coverage')+tabBtn('shoe',g.midShoe?'Unseen':'Shoe')+tabBtn('seen','Exposed · '+cardList(r).length)+
     '<span>'+(g.partial?'Partial shoe':cfg.decks+'D · '+o.n+' unseen')+'</span></div>';
   let body;
   if(inventoryView==='coverage')body=coveragePanel(o,target);
@@ -306,10 +306,13 @@ function drawOdds(){
 function drawCount(){
   const {m,change}=countLesson();
   const stat=(label,number,dp=0)=>'<div><span>'+label+'</span><strong class="'+tone(number)+'">'+pretty(number,dp)+'</strong></div>';
-  put('stats','<div class="countNumbers">'+stat(g.partial?'Observed count':'Running count',m.rc)+
+  const label=g.partial?'Partial shoe':'<b>'+m.left.toFixed(2)+'</b> decks '+(g.midShoe?'unseen':'left');
+  const progress=g.midShoe?'<div class="joinHint">'+icon('shoe')+'At the shuffle, select New shoe</div>':
+    '<div class="meter" style="--segment:'+(100/g.cfg.decks)+'%"><div style="width:'+(100*m.seen/(g.cfg.decks*52))+'%"></div></div>';
+  put('stats','<div class="countNumbers">'+stat(g.partial||g.midShoe?'Observed count':'Running count',m.rc)+
     stat('True count <small>est.</small>',m.tc,2)+'</div>'+
     '<div id="countPlay" role="status" aria-atomic="true">'+countPlay()+'</div>'+
-    '<div class="labelrow"><span><b>'+m.seen+'</b> cards seen</span><span class="movement">Round <b>'+change+'</b></span><span>'+(g.partial?'Partial shoe':'<b>'+m.left.toFixed(2)+'</b> decks left')+'</span></div><div class="meter" style="--segment:'+(100/g.cfg.decks)+'%"><div style="width:'+(100*m.seen/(g.cfg.decks*52))+'%"></div></div>');
+    '<div class="labelrow"><span><b>'+m.seen+'</b> '+(g.midShoe?'seen since joining':'cards seen')+'</span><span class="movement">Round <b>'+change+'</b></span><span>'+label+'</span></div>'+progress);
 }
 let comparison=null;
 function explainMove(c){
@@ -362,7 +365,7 @@ function explain(){
     nextCard+dealer+'<h3>Compare the plays</h3>'+
     '<p>Imagine playing this same hand 100 times, starting with one chip each time. These are the estimated chips gained or lost in total. Higher is better, even if every choice loses on average.</p>'+rows+
     (gap!==null&&gap<.01?'<p class="gold">Close call. Less than one chip separates the top two moves over 100 hands. Small changes could reverse them.</p>':'')+
-    '<p class="note">Basic uses the standard chart for this table. True count uses an estimated mix of high and low cards. Combined applies the same hand and dealer rules to the individual ranks left in the shoe. It uses the count information once and keeps that mix fixed for future draws. All returns are estimates.</p>')
+    '<p class="note">Basic uses the standard chart for this table. True count uses an estimated mix of high and low cards. Combined applies the same hand and dealer rules to the unseen ranks. It uses the count information once and keeps that mix fixed for future draws. All returns are estimates.</p>')
 }
 function draw(){
   const {cfg,r}=g,id=r.turn,init=opening(r),o=options(g);
@@ -388,7 +391,10 @@ function draw(){
   $('undo').disabled=!back.length;$('next').disabled=!cardList(r).length||id==='other';
   $('pad').querySelectorAll('button').forEach(b=>b.disabled=r.finished&&id!=='other');
   $('seats').classList.toggle('hasSplit',r.hands.some(h=>h.length>1));
-  put('countInfo','Shoe '+num(g.num)+' · '+cfg.decks+' decks '+icon('info'));
+  put('countInfo',(g.midShoe?'Mid-shoe':'Shoe '+num(g.num))+' · '+cfg.decks+' decks '+icon('info'));
+  $('joinMid').setAttribute('aria-pressed',String(!!g.midShoe));
+  put('joinMid',g.midShoe?icon('check')+'Mid-shoe'+icon('chev'):'Join mid-shoe');
+  $('joinMid').title=g.midShoe?'Mid-shoe tracking options':'Start counting at a table already in play';
   drawCount();
   drawOdds();
   const reminder=document.querySelector('#countPlay .goldActive');

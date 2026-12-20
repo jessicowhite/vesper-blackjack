@@ -117,7 +117,7 @@ function freshHand(cards=[],extra={}){return {cards,...extra}}
 function round(cfg){
   return {hands:Array.from({length:cfg.seats},()=>[freshHand()]),dealer:[],other:[],turn:'0:0',last:'0:0',finished:false};
 }
-function shoe(cfg=preset(),num=1){return {cfg,num,history:[],r:round(cfg),partial:false}}
+function shoe(cfg=preset(),num=1){return {cfg,num,history:[],r:round(cfg),partial:false,midShoe:false}}
 const idOf=(i,j)=>i+':'+j;
 function getHand(r,id){
   if(!id||!id.includes(':'))return null;
@@ -154,6 +154,8 @@ function cardOdds(g){
   return result;
 }
 function metrics(g){
+  // Missed ranks are still unknown. Include them with the undealt cards,
+  // even when fewer physical decks remain at the table.
   const cards=allCards(g),seen=cards.length,rc=cards.reduce((a,b)=>a+weight(b),0),left=g.cfg.decks-seen/52;
   return {seen,rc,left,tc:left>0&&!g.partial?rc/left:null};
 }

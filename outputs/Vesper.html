@@ -67,7 +67,18 @@ aside,.left{min-width:0;display:flex;flex-direction:column;gap:var(--gap)}
 #pad small{font:14px var(--num)}.pos,.H{color:var(--green)}.neg,.R{color:var(--red)}.neutral{color:var(--muted)}
 button.primary,.dialogfoot button.primary{background:linear-gradient(115deg,#f2d09b,#deb47b);color:#261e15;border:1px solid #f3d19f}
 button.primary:hover,.dialogfoot button.primary:hover{color:#140e07;background:#f6d59e}
-#next{min-width:155px}.entrybottom{gap:12px}#partial{margin-left:auto}#partial button{background:none;border:0;color:var(--gold);padding:0}
+#next{min-width:155px;margin-left:auto}.entrybottom{gap:9px}
+#partial{margin-left:auto}#partial:not(:empty){margin-right:10px}
+#partial button{background:none;border:0;color:var(--gold);padding:0;font-size:14px}
+.entrybottom #joinMid{color:var(--gold);background:#352e26;border-color:#796046}
+.entrybottom #joinMid:hover{background:#483828}
+.entrybottom #joinMid[aria-pressed=true]{color:var(--green);background:#213a33;border-color:#487569}
+#joinMid .ico{width:16px;height:16px}
+.joinHint{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;color:var(--gold);margin-top:4px}
+.joinHint .ico{width:14px;height:14px}
+body.mini .joinHint{display:none}
+.joinChoices{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0}
+.joinChoices button{flex:1;padding:9px 12px;font-weight:600}
 h2{font:600 20px Calibri,'Segoe UI',sans-serif;margin:0;gap:10px}
 h2 .ico{color:var(--gold);width:21px;height:21px}
 .heading{height:28px}.icon{width:31px;padding:0;color:var(--muted)}
@@ -461,6 +472,18 @@ body.mini #pad small{font-size:12px}
   body.mini #compare button span{display:none}
   body.mini #compare button.different{box-shadow:none}
 }
+@media(max-width:480px){
+  .entrybottom button{padding:0 6px;font-size:14px;gap:4px}
+  .entrybottom #joinMid{flex:1}
+  .entrybottom .ico{width:15px;height:15px}
+  #partial button{font-size:12px}
+  .entrytop{flex-wrap:wrap}
+}
+@media(max-width:390px){
+  .entrybottom button{flex:1;padding:0 3px;font-size:13px}
+  .entrybottom .ico{display:none}
+  .entrybottom #joinMid{flex:1.23}
+}
 </style></head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -507,9 +530,9 @@ body.mini #pad small{font-size:12px}
 <div id="compare" hidden></div>
 </div>
 <div class="entry panel">
-<div class="entrytop"><div id="target"></div><button data-a="undo" id="undo"><i data-icon="undo"></i>Undo <kbd>U</kbd></button></div>
+<div class="entrytop"><div id="target"></div><span id="partial"></span><button data-a="undo" id="undo"><i data-icon="undo"></i>Undo <kbd>U</kbd></button></div>
 <div id="pad"></div>
-<div class="entrybottom"><button data-a="shoe"><i data-icon="shoe"></i> New shoe</button><span id="partial"></span><button class="primary" data-a="next" id="next">New round <i data-icon="arrow"></i></button></div>
+<div class="entrybottom"><button data-a="shoe"><i data-icon="shoe"></i> New shoe</button><button data-a="join" id="joinMid" aria-haspopup="dialog">Join mid-shoe</button><button class="primary" data-a="next" id="next">New round <i data-icon="arrow"></i></button></div>
 </div>
 </section>
 <aside>
@@ -642,7 +665,7 @@ function freshHand(cards=[],extra={}){return {cards,...extra}}
 function round(cfg){
   return {hands:Array.from({length:cfg.seats},()=>[freshHand()]),dealer:[],other:[],turn:'0:0',last:'0:0',finished:false};
 }
-function shoe(cfg=preset(),num=1){return {cfg,num,history:[],r:round(cfg),partial:false}}
+function shoe(cfg=preset(),num=1){return {cfg,num,history:[],r:round(cfg),partial:false,midShoe:false}}
 const idOf=(i,j)=>i+':'+j;
 function getHand(r,id){
   if(!id||!id.includes(':'))return null;
@@ -679,6 +702,8 @@ function cardOdds(g){
   return result;
 }
 function metrics(g){
+  // Missed ranks are still unknown. Include them with the undealt cards,
+  // even when fewer physical decks remain at the table.
   const cards=allCards(g),seen=cards.length,rc=cards.reduce((a,b)=>a+weight(b),0),left=g.cfg.decks-seen/52;
   return {seen,rc,left,tc:left>0&&!g.partial?rc/left:null};
 }
@@ -882,8 +907,8 @@ function countLesson(){
   const diff=Math.abs(m.tc);
   const amount=diff<1?'Less than 1':diff===1?'1':'About '+Number(diff.toFixed(1));
   const truth=g.partial?'Missing cards make the mix uncertain.':
-    !n?'No cards left. Start a new shoe.':!m.rc?'Equal numbers of highs and lows left.':
-    amount+' extra '+left+' '+(diff<=1||Number(diff.toFixed(1))===1?'card':'cards')+' per deck left.';
+    !n?'No cards left. Start a new shoe.':!m.rc?'The unseen cards include equal numbers of highs and lows.':
+    amount+' extra '+left+' '+(diff<=1||Number(diff.toFixed(1))===1?'card':'cards')+' per unseen deck.';
   const pct=x=>(100*x/n).toFixed(1)+'%';
   const mix=g.partial?'Partial shoe':!n?'Shoe empty':'High '+pct(high)+' · Low '+pct(low);
   return {m,n,high,low,highDealt,lowDealt,start,change,run,truth,mix,pct}
@@ -974,7 +999,7 @@ function rankCoverage(list){
 const oddsPercent=p=>(p*100).toFixed(2)+'%';
 function coveragePanel(o,target){
   const type=target.type||'draw',summary=rankCoverage(o[type]);
-  if(!summary)return '<div class="noPick">'+(g.partial?'Coverage needs a full shoe record.':o.issue||'No fresh card remains.')+'</div>';
+  if(!summary)return '<div class="noPick">'+(g.partial?'Partial shoe · Coverage paused':o.issue||'No fresh card remains.')+'</div>';
   const {inside,outside,p}=summary;
   const title=type==='hole'?'Dealer flip':target.label;
   const chips=inside.map(x=>'<b>'+x.rank+'</b>').join('');
@@ -1033,12 +1058,12 @@ function drawOdds(){
       (cards?'<div class="picks">'+cards+'</div>':'<div class="noPick">'+empty+'</div>')+'</div>';
   }
   const holeEmpty=r.dealer.length>1?'Revealed · '+r.dealer[1]:!o.hidden?'Waiting for the upcard':o.issue;
-  const drawEmpty=g.partial?'Track from a fresh shoe to see odds':o.issue||'Only the hole card remains';
+  const drawEmpty=g.partial?'Estimates paused · Use Join mid-shoe if you joined late':o.issue||'Only the hole card remains';
   put('predictions',group('hole',target.type==='hole'?target.label:'Dealer hole card',o.hole,holeEmpty)+
     group('draw',target.type==='hole'?'Next draw':target.label,o.draw,drawEmpty));
   const exposed=inventoryView==='seen';
   const tabBtn=(id,txt)=>'<button data-a="inventory" data-v="'+id+'" aria-pressed="'+(inventoryView===id)+'">'+txt+'</button>';
-  const heading='<div class="stockHead">'+tabBtn('coverage','72% coverage')+tabBtn('shoe','Shoe')+tabBtn('seen','Exposed · '+cardList(r).length)+
+  const heading='<div class="stockHead">'+tabBtn('coverage','72% coverage')+tabBtn('shoe',g.midShoe?'Unseen':'Shoe')+tabBtn('seen','Exposed · '+cardList(r).length)+
     '<span>'+(g.partial?'Partial shoe':cfg.decks+'D · '+o.n+' unseen')+'</span></div>';
   let body;
   if(inventoryView==='coverage')body=coveragePanel(o,target);
@@ -1053,10 +1078,13 @@ function drawOdds(){
 function drawCount(){
   const {m,change}=countLesson();
   const stat=(label,number,dp=0)=>'<div><span>'+label+'</span><strong class="'+tone(number)+'">'+pretty(number,dp)+'</strong></div>';
-  put('stats','<div class="countNumbers">'+stat(g.partial?'Observed count':'Running count',m.rc)+
+  const label=g.partial?'Partial shoe':'<b>'+m.left.toFixed(2)+'</b> decks '+(g.midShoe?'unseen':'left');
+  const progress=g.midShoe?'<div class="joinHint">'+icon('shoe')+'At the shuffle, select New shoe</div>':
+    '<div class="meter" style="--segment:'+(100/g.cfg.decks)+'%"><div style="width:'+(100*m.seen/(g.cfg.decks*52))+'%"></div></div>';
+  put('stats','<div class="countNumbers">'+stat(g.partial||g.midShoe?'Observed count':'Running count',m.rc)+
     stat('True count <small>est.</small>',m.tc,2)+'</div>'+
     '<div id="countPlay" role="status" aria-atomic="true">'+countPlay()+'</div>'+
-    '<div class="labelrow"><span><b>'+m.seen+'</b> cards seen</span><span class="movement">Round <b>'+change+'</b></span><span>'+(g.partial?'Partial shoe':'<b>'+m.left.toFixed(2)+'</b> decks left')+'</span></div><div class="meter" style="--segment:'+(100/g.cfg.decks)+'%"><div style="width:'+(100*m.seen/(g.cfg.decks*52))+'%"></div></div>');
+    '<div class="labelrow"><span><b>'+m.seen+'</b> '+(g.midShoe?'seen since joining':'cards seen')+'</span><span class="movement">Round <b>'+change+'</b></span><span>'+label+'</span></div>'+progress);
 }
 let comparison=null;
 function explainMove(c){
@@ -1109,7 +1137,7 @@ function explain(){
     nextCard+dealer+'<h3>Compare the plays</h3>'+
     '<p>Imagine playing this same hand 100 times, starting with one chip each time. These are the estimated chips gained or lost in total. Higher is better, even if every choice loses on average.</p>'+rows+
     (gap!==null&&gap<.01?'<p class="gold">Close call. Less than one chip separates the top two moves over 100 hands. Small changes could reverse them.</p>':'')+
-    '<p class="note">Basic uses the standard chart for this table. True count uses an estimated mix of high and low cards. Combined applies the same hand and dealer rules to the individual ranks left in the shoe. It uses the count information once and keeps that mix fixed for future draws. All returns are estimates.</p>')
+    '<p class="note">Basic uses the standard chart for this table. True count uses an estimated mix of high and low cards. Combined applies the same hand and dealer rules to the unseen ranks. It uses the count information once and keeps that mix fixed for future draws. All returns are estimates.</p>')
 }
 function draw(){
   const {cfg,r}=g,id=r.turn,init=opening(r),o=options(g);
@@ -1135,7 +1163,10 @@ function draw(){
   $('undo').disabled=!back.length;$('next').disabled=!cardList(r).length||id==='other';
   $('pad').querySelectorAll('button').forEach(b=>b.disabled=r.finished&&id!=='other');
   $('seats').classList.toggle('hasSplit',r.hands.some(h=>h.length>1));
-  put('countInfo','Shoe '+num(g.num)+' · '+cfg.decks+' decks '+icon('info'));
+  put('countInfo',(g.midShoe?'Mid-shoe':'Shoe '+num(g.num))+' · '+cfg.decks+' decks '+icon('info'));
+  $('joinMid').setAttribute('aria-pressed',String(!!g.midShoe));
+  put('joinMid',g.midShoe?icon('check')+'Mid-shoe'+icon('chev'):'Join mid-shoe');
+  $('joinMid').title=g.midShoe?'Mid-shoe tracking options':'Start counting at a table already in play';
   drawCount();
   drawOdds();
   const reminder=document.querySelector('#countPlay .goldActive');
@@ -1257,9 +1288,30 @@ function saveSeats(seats,me){
   fixed=false;save();draw();
   toast('You’re in seat '+(me+1)+' of '+seats+'.')
 }
+function joinMidShoe(){
+  const seen=metrics(g).seen;
+  if(!seen&&!g.midShoe)return startMidShoe(false);
+  const active=g.midShoe&&!g.partial;
+  const keep=active?'Continue tracking':'Keep these cards';
+  show(active?'Tracking mid-shoe':'Join mid-shoe?',
+    '<p>Keep the original <b>'+g.cfg.decks+' decks</b>, seats and table rules. Count only the cards you see. Cards dealt before you joined stay unknown.</p>'+
+    '<div class="formula">'+seen+' cards recorded · '+pretty(metrics(g).rc)+' observed</div>'+
+    '<p>'+(active?'Continue if you’re still at this table.':'Keep these cards if they belong to the shoe you joined. This enables count estimates and card odds.')+' Start at zero if you switched tables. You can undo with U.</p>'+
+    '<div class="joinChoices"><button class="secondary" data-a="joinZero">Start at zero</button><button class="primary" data-a="'+(active?'close':'joinKeep')+'">'+keep+'</button></div>'+
+    '<p class="note">When the dealer shuffles, select New shoe to resume full tracking.</p>'+
+    (active?'<button class="secondary" data-a="count">How the count works</button>':''));
+}
+function startMidShoe(keep){
+  snapshot(true);
+  if(!keep)g=shoe(g.cfg,g.num+(metrics(g).seen?1:0));
+  g.midShoe=true;
+  g.partial=false;
+  if(modal.open)modal.close();
+  fixed=false;alertKey='';save();draw();focusAction();
+}
 function history(){
   const list=[...g.history,g.r];
-  show('Round history','<p>Shoe '+num(g.num)+' · '+metrics(g).seen+' exposed cards</p>'+
+  show('Round history','<p>Shoe '+num(g.num)+' · '+metrics(g).seen+(g.midShoe?' cards since joining':' exposed cards')+'</p>'+
     list.map((r,i)=>{
       const row=(name,c)=>'<div class="row"><span>'+name+'</span><b>'+c.join('  ')+' &nbsp; · &nbsp; '+score(c).total+'</b></div>';
       return '<h3>Round '+num(i+1)+(i===list.length-1?' · Current':'')+' &nbsp; '+pretty(cardList(r).reduce((a,v)=>a+weight(v),0))+'</h3>'+
@@ -1273,22 +1325,24 @@ function info(){
   const {m,n,high,low,highDealt,lowDealt,start,change,run,truth,pct}=countLesson();
   const sample=n>0&&!g.partial;
   const lesson=sample?
-    '<h3>True count &nbsp; '+pretty(m.tc,2)+'</h3><p>'+truth+' Divide the running count by the decks left.</p>'+
+    '<h3>Estimated true count &nbsp; '+pretty(m.tc,2)+'</h3><p>'+truth+' Divide the '+(g.midShoe?'observed':'running')+' count by all unseen decks.</p>'+
     '<div class="formula">'+pretty(m.rc)+' ÷ '+m.left.toFixed(2)+' ≈ '+pretty(m.tc,2)+'</div>'+
     '<p>The same +3 spread across six decks means half an extra high card per deck. With one deck left, it means three.</p>'+
-    '<h3>What’s left in the shoe?</h3>'+
+    '<h3>Which cards are unseen?</h3>'+
     [['High · 10, J, Q, K, A',high],['Middle · 7, 8, 9',n-high-low],['Low · 2 through 6',low]].map(([name,num])=>'<div class="row">'+name+'<b>'+num+' · '+pct(num)+'</b></div>').join('')+
     '<p>Both you and the dealer draw from this mix. A ten turns 11 into 21, but it busts a hard 16. The count can’t tell who gets the ten or who wins.</p>':
     '<h3>True count unavailable</h3><p>'+truth+'</p>';
-  show('Read the count','<h3>This round &nbsp; '+change+'</h3>'+
+  show('Read the count',(g.midShoe?'<h3>Joined mid-shoe</h3><p>You’ve recorded '+m.seen+' cards since joining. The '+n+' unseen cards include earlier discards and cards still to come. The dealer’s actual shoe depth and earlier count are unknown.</p>'+
+    '<p>Vesper assumes a fair shuffle. It starts your observed count at zero and estimates the mix from the ranks you enter. Select New shoe when the dealer shuffles.</p>':'')+
+    '<h3>This round &nbsp; '+change+'</h3>'+
     '<p>'+(cardList(g.r).length?'The running count '+(start===m.rc?'stayed at '+pretty(start):'went from '+pretty(start)+' to '+pretty(m.rc))+'.':'The count starts at '+pretty(start)+' this round.')+' A new round keeps the count. A shuffle resets it.</p>'+
-    '<h3>Running count &nbsp; '+pretty(m.rc)+'</h3><p>'+run+'</p>'+
+    '<h3>'+(g.midShoe?'Observed':'Running')+' count &nbsp; '+pretty(m.rc)+'</h3><p>'+run+'</p>'+
     '<div class="formula">'+lowDealt+' low − '+highDealt+' high = '+pretty(m.rc)+'</div>'+
     '<p>Count each visible card once. A 2 through 6 adds 1. A 7, 8 or 9 changes nothing. A ten, face card or ace takes 1 away.</p>'+lesson+
-    '<p class="note">The estimate assumes you started at the shuffle and recorded every exposed card. If you joined late or missed cards, mark this shoe partial.</p>'+
-    '<button class="secondary" data-a="partial">'+(g.partial?'Restore full shoe estimate':'Mark as partial shoe')+'</button>'+
+    '<p class="note">'+(g.midShoe?'':'Joined late? Use Join mid-shoe below the keypad. ')+'If your entries are unreliable, Partial shoe pauses count estimates and uses Basic only.</p>'+
+    '<button class="secondary" data-a="partial">'+(g.partial?'Resume count estimates':'Mark as partial shoe')+'</button>'+
     '<h3>How to read your plays</h3><p>Basic uses the usual mix of cards. True count estimates the balance of highs and lows, keeping the usual share of middle cards where possible. It treats each rank in a group equally. This is a model, not a published index chart.</p>'+
-    '<p>Combined uses the same strategy calculation with the individual ranks left after your entries. The count is already reflected in those ranks. The difference from the next move is measured in chips per 100 one-chip hands. A close call means less than one chip separates them.</p>'+
+    '<p>Combined uses the same strategy calculation with the unseen ranks. The count is already reflected in those ranks. The difference from the next move is measured in chips per 100 one-chip hands. A close call means less than one chip separates them.</p>'+
     '<p class="note">Golden rule is your personal reminder. It does not change the calculations. <a target="_blank" rel="noopener" href="https://wizardofodds.com/games/blackjack/card-counting/high-low/">Hi-Lo method</a></p>')
 }
 function guide(){
@@ -1317,7 +1371,7 @@ const commands={
     '<h3>What does 72% coverage mean?</h3><p>Vesper adds ranks from most to least likely until their combined chance reaches at least 72%. A fresh shoe needs ten ranks. Tap either row’s total to see how each rank adds to the chance. The top three keep their own probabilities.</p>'+
     '<p>With a fair shuffle, each unseen card is equally likely. For example, 30 remaining queens among 400 unseen cards give a 7.50% chance of a queen. Hi-Lo summarizes those same cards, so counting it twice would distort the odds.</p>'+
     '<h3>Did the dealer check?</h3><p>Use Peek clear? after the dealer checks and rules out blackjack. Vesper assumes a clear check once a player acts under peek rules. Tap again to correct it. With an ace showing, a cleared peek rules out a ten-value hole card. The next draw accounts for the reserved card. Without that information both rows can match.</p>'+
-    '<p class="note">Shoe includes the hidden card until it is revealed. Exposed groups this round’s cards by hand. The forecast assumes a complete record from the shuffle. It leaves the strategy recommendations unchanged.</p>'),
+    '<p class="note">Shoe includes the hidden card until it is revealed. In mid-shoe mode it also includes cards missed before joining. Exposed groups this round’s cards by hand. The forecast leaves the strategy recommendations unchanged.</p>'),
   explain,
   table:()=>table(),players:v=>table(+v,Math.min(+v,chosen('seatPick'))-1),
   seatPick:v=>table(chosen('players'),+v-1),
@@ -1326,8 +1380,9 @@ const commands={
   rules:()=>rules(g.cfg),apply,history,keys,count:info,guide,undo,
   compact:()=>{mini=!mini;save();draw()},
   close:()=>modal.close(),tab:v=>{tab=v;fixed=true;draw()},
-  shoe:()=>show('Start a new shoe?','<p>This resets all rounds and counts for this shoe. Keep the current game and rules.</p>'+footer('reset','Start new shoe')),
-  reset:()=>{snapshot(true);g=shoe(g.cfg,g.num+1);modal.close();save();fixed=false;draw()},
+  join:joinMidShoe,joinZero:()=>startMidShoe(false),joinKeep:()=>startMidShoe(true),
+  shoe:()=>show('Start a new shoe?','<p>'+(g.midShoe?'After a shuffle, this ends mid-shoe mode and starts a full count at zero.':'This resets all rounds and counts for this shoe.')+' Your game, seats and rules stay the same.</p>'+footer('reset','Start new shoe')),
+  reset:()=>{snapshot(true);g=shoe(g.cfg,g.num+1);modal.close();save();fixed=false;alertKey='';draw();focusAction()},
   partial:()=>{modal.close();commit('partial')},
   next:()=>{if(!g.r.finished&&g.r.turn!=='dealer'&&opening(g.r))return show('Close an incomplete deal?','<p>The entered cards will stay in the count. If you missed cards, mark the shoe partial under Hi-Lo count.</p>'+footer('finish','Next round'));commit('next')},
   finish:()=>{modal.close();commit('next')}
