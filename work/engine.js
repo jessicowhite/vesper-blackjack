@@ -126,6 +126,33 @@ function getHand(r,id){
 function sequence(r){return r.hands.flatMap((hs,i)=>hs.map((h,j)=>idOf(i,j)))}
 function cardList(r){return r.hands.flat().flatMap(h=>h.cards).concat(r.dealer,r.other)}
 function allCards(g){return g.history.flatMap(cardList).concat(cardList(g.r))}
+// Predict individual ranks, not blackjack values. Counts already contain
+// all Hi-Lo information. Marginalize over the unknown hole card exactly.
+function cardOdds(g){
+  const {r,cfg}=g,seen=allCards(g),n=52*cfg.decks-seen.length;
+  const counts=Array(13).fill(4*cfg.decks);
+  for(const card of seen)counts[ranks.indexOf(card)]--;
+  const hidden=r.dealer.length===1;
+  const up=val(r.dealer[0]);
+  const exclude=hidden&&!opening(r)&&cfg.peek!=='none'?
+    (up===1?10:up===10&&cfg.peek==='both'?1:0):0;
+  const played=r.hands.flat().some(h=>h.split||h.double||h.done||h.cards.length>2);
+  const checked=!!exclude&&(r.peekClear??played);
+  const available=counts.map((c,i)=>checked&&val(ranks[i])===exclude?0:c);
+  const eligible=available.reduce((a,b)=>a+b,0);
+  const issue=g.partial?'Partial shoe':n===0?'Shoe empty':!eligible?'Check the peek or card entries':'';
+  const result={n,counts,hidden,exclude,checked,issue,hole:[],draw:[]};
+  if(issue)return result;
+  // Keep exact integer weights through ranking so equal odds always tie.
+  const rankBy=weights=>{
+    const sum=weights.reduce((a,b)=>a+b,0);
+    return weights.map((w,i)=>({rank:ranks[i],p:sum?w/sum:0,w}))
+      .filter(x=>x.w>0).sort((a,b)=>b.w-a.w);
+  };
+  if(hidden)result.hole=rankBy(available);
+  if(!hidden||n>1)result.draw=rankBy(checked?counts.map((c,i)=>c*eligible-available[i]):counts);
+  return result;
+}
 function metrics(g){
   const cards=allCards(g),seen=cards.length,rc=cards.reduce((a,b)=>a+weight(b),0),left=g.cfg.decks-seen/52;
   return {seen,rc,left,tc:left>0&&!g.partial?rc/left:null};
@@ -177,6 +204,10 @@ function change(g,a,v){
     if(id!=='other')advance(g);
   }else if(a==='other'){
     if(id==='other')r.turn=r.last;else{r.last=id;r.turn='other'}
+  }else if(a==='peekClear'){
+    const odds=cardOdds(g);
+    if(!odds.exclude||g.partial)return false;
+    r.peekClear=!odds.checked;
   }else if(a==='next'){
     g.history.push(r);g.r=round(cfg);
   }else if(a==='partial'){g.partial=!g.partial}

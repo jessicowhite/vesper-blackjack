@@ -56,9 +56,12 @@
 <aside>
 <section class="panel count"><div class="heading"><h2><i data-icon="stat"></i>Hi-Lo count</h2><button data-a="count" title="Count settings and method" id="countInfo"></button></div>
 <div id="stats"></div></section>
-<section class="panel chart"><div class="heading"><h2><i data-icon="grid"></i>Basic strategy</h2><button data-a="guide" class="icon" aria-label="Strategy guide" title="Strategy guide"><i data-icon="info"></i></button></div>
+<section class="panel insights">
+<div class="insightNav"><button data-a="view" data-v="odds" aria-pressed="true"><i data-icon="stat"></i>Card odds</button><button data-a="view" data-v="basic" aria-pressed="false"><i data-icon="grid"></i>Basic strategy</button><button data-a="oddsInfo" id="insightHelp" class="icon" aria-label="About card odds"><i data-icon="info"></i></button></div>
+<div id="forecast"><div id="predictions" aria-live="polite" aria-atomic="true"></div><div id="inventory"></div></div>
+<div class="chart" hidden>
 <div id="tabs"></div>
-<div id="matrix"></div><div id="legend"></div></section>
+<div id="matrix"></div><div id="legend"></div></div></section>
 </aside></main>
 <dialog id="modal"></dialog><div id="toast" role="status"></div>
 <script>/*ENGINE*/</script><script>/*APP*/</script>

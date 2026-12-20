@@ -15,6 +15,16 @@ For offline use, download the repository from **Code → Download ZIP**, extract
 
 **Combined** highlights the play with the highest estimated return using the remaining card mix. Basic strategy and the Hi-Lo true count estimate appear alongside it. The Golden Rule flashes a Stand reminder on 12 and 13. It never changes the selected play. A partial shoe falls back to Basic.
 
+## Read the top three ranks
+
+**Card odds** updates with each entry. **Dealer hole card** estimates the face-down card. **Next draw** estimates the next fresh card. Each row shows up to three ranks and the total chance of seeing one of those ranks. Ties follow keypad order. Open **Basic strategy** to see the chart.
+
+The model counts unseen copies of each rank, including the hidden card. A 10, jack, queen and king are four different ranks. Hi-Lo comes from the same cards, so the forecast counts that information once. The two rows can match until a peek rules out blackjack. Tap **Peek clear?** to confirm a negative check. With the appropriate peek rule enabled, the app assumes a clear check after a player acts. Tap **No blackjack** to undo that assumption.
+
+After a clear check, the hole card probabilities exclude ranks that would give the dealer blackjack. For each rank, the next draw probability is its remaining count minus its probability of being the hole card, divided by the number of unseen cards minus one. This averages over all possible hidden cards without looking ahead. The model assumes a fair shuffle and a complete record. Partial shoe mode hides these estimates.
+
+In the saved simulation, the three displayed ranks included 2,648 of 10,000 opening hole cards before any dealer check and 1,605 of 6,019 cards drawn on Combined hits. Most draws fell outside the top three. These are simulated frequencies, and the odds panel does not change the recommended play.
+
 ## Review the simulation
 
 Open [the 10,000-round review](outputs/Vesper-Review.html) locally to inspect hit decisions and outcomes. The [audit archive](outputs/Vesper-Audit.zip) contains the historical app, simulation script, seed, and CSV logs. The historical default forced Stand on 12 and 13. Combined tied True Count for the best result in that sample, and all four methods lost chips.
@@ -32,6 +42,8 @@ python work/verify.py
 python work/decisiontest.py
 python work/goldtest.py
 python work/coachtest.py
+python work/test_forecast.py
+node work/odds-test.cjs
 ```
 
-To simulate the current default, run `node work/simulate.cjs outputs/Vesper.html 3346506926 work`. This writes `work/run.json`. A changed default can consume different cards, so use the archived snapshot and its instructions to reproduce the historical comparison. Only run the simulator with trusted app files because it executes their JavaScript.
+To simulate the current default, run `node work/simulate.cjs outputs/Vesper.html 3346506926 work`. This writes `work/run.json`. A changed default can consume different cards, so use the archived snapshot and its instructions to reproduce the historical comparison. Run `node work/odds-test.cjs path/to/run.json` on that historical log to check the forecast results. Only run the simulator with trusted app files because it executes their JavaScript.

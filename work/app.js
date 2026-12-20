@@ -173,6 +173,61 @@ function countPlay(){
     cell('Golden rule',gold?'S':null,goldenRule?'—':'Off',gold?'goldActive':'')+'</div>'+
     (c?'<div class="returnLine"><span>Combined · Est. chips per 100 hands</span><b>'+pretty(c.v*100,2)+'</b></div>':'')
 }
+let insight='odds',inventoryView='shoe';
+function showInsight(view){
+  insight=view;
+  for(const b of document.querySelectorAll('[data-a="view"]'))b.setAttribute('aria-pressed',b.dataset.v===view);
+  const chart=view==='basic';
+  $('forecast').hidden=chart;
+  document.querySelector('.chart').hidden=!chart;
+  $('insightHelp').dataset.a=chart?'guide':'oddsInfo';
+  $('insightHelp').setAttribute('aria-label',chart?'Strategy guide':'About card odds');
+  fit();
+}
+function drawOdds(){
+  const {r,cfg}=g,o=cardOdds(g),max=4*cfg.decks;
+  const pct=p=>(p*100).toFixed(2)+'%';
+  const reveal=o.hidden&&r.turn==='dealer'&&!opening(r);
+  const peek=o.exclude&&!g.partial?'<button class="peek" data-a="peekClear" aria-pressed="'+o.checked+'" title="Toggle whether the dealer checked and ruled out blackjack">'+
+    (o.checked?'✓ No blackjack':'Peek clear?')+'</button>':'';
+  function group(type,title,list,empty){
+    const top=list.slice(0,3),cut=top.at(-1);
+    const tied=cut?list.filter(x=>x.w===cut.w).length:0;
+    const extra=cut?list.slice(3).filter(x=>x.w===cut.w).length:0;
+    const same=top.length>1&&top[0].w===cut.w;
+    let tie='';
+    if(same)tie=tied===13?'All 13 tied':tied+' tied for first';
+    else if(extra)tie='+'+extra+' tied for '+(top[1].w===cut.w?'2nd':'3rd');
+    else if(top.length>1&&top[0].w===top[1].w)tie='2 tied for first';
+    else if(top.length===3&&top[1].w===top[2].w)tie='2 tied for second';
+    const coverage=top.reduce((sum,x)=>sum+x.p,0);
+    const subtitle=cut?(tie?tie+' · ':'')+'<em>'+pct(coverage)+' total</em>':'';
+    const cards=top.map(x=>{
+      const lead=x.w===top[0].w&&x.w!==top[1]?.w;
+      return '<div class="pick'+(lead?' lead':'')+'"><b>'+x.rank+'</b><span>'+pct(x.p)+
+        '<i><i style="width:'+pct(x.p)+'"></i></i></span></div>';
+    }).join('');
+    return '<div class="oddsGroup '+type+'"><div class="oddsHead"><strong>'+title+'</strong>'+
+      (type==='hole'?peek:'')+'<small title="Chance of any displayed rank">'+subtitle+'</small></div>'+
+      (cards?'<div class="picks">'+cards+'</div>':'<div class="noPick">'+empty+'</div>')+'</div>';
+  }
+  const holeEmpty=r.dealer.length>1?'Revealed · '+r.dealer[1]:!o.hidden?'Waiting for the upcard':o.issue;
+  const drawEmpty=g.partial?'Track from a fresh shoe to see odds':o.issue||'Only the hole card remains';
+  put('predictions',group('hole',reveal?'Dealer flip':'Dealer hole card',o.hole,holeEmpty)+
+    group('draw',r.finished?'Next round':r.dealer.length>1?'Dealer draw':'Next draw',o.draw,drawEmpty));
+  const exposed=inventoryView==='seen';
+  const tabBtn=(id,txt)=>'<button data-a="inventory" data-v="'+id+'" aria-pressed="'+(inventoryView===id)+'">'+txt+'</button>';
+  const heading='<div class="stockHead">'+tabBtn('shoe','Shoe')+tabBtn('seen','Exposed · '+cardList(r).length)+
+    '<span>'+(g.partial?'Partial shoe':cfg.decks+'D · '+o.n+' unseen')+'</span></div>';
+  let body;
+  if(exposed){
+    const cards=cardList(r);
+    body=cards.length?'<div class="exposures">'+cards.map(x=>'<span><b>'+x+'</b><small class="'+tone(weight(x))+'">'+pretty(weight(x))+'</small></span>').join('')+'</div>':'<div class="noPick">No exposed cards this round</div>';
+  }else if(g.partial)body='<div class="noPick">Rank totals require a complete count.</div>';
+  else body='<div class="stocks">'+o.counts.map((n,i)=>'<div class="'+(n===0?'gone':'')+'"><span>'+ranks[i]+'</span><b>'+n+
+    '</b><i style="width:'+pct(n/max)+'"></i></div>').join('')+'<div class="stockUnit">of '+max+'</div></div>';
+  put('inventory',heading+body);
+}
 function drawCount(){
   const {m,change}=countLesson();
   const stat=(label,number,dp=0)=>'<div><span>'+label+'</span><strong class="'+tone(number)+'">'+pretty(number,dp)+'</strong></div>';
@@ -260,6 +315,7 @@ function draw(){
   $('seats').classList.toggle('hasSplit',r.hands.some(h=>h.length>1));
   put('countInfo','Shoe '+num(g.num)+' · '+cfg.decks+' decks '+icon('info'));
   drawCount();
+  drawOdds();
   const reminder=document.querySelector('#countPlay .goldActive');
   const token=reminder&&o.ready&&personalStand(id)?id+'-'+getHand(r,id).cards.join('-'):'';
   if(token&&token!==alertKey)reminder.classList.add('pulse');

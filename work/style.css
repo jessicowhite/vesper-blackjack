@@ -242,3 +242,94 @@ body.mini .mix small,body.mini .mix b{display:inline;padding-right:6px}
   .count .meter{height:4px;margin:5px 0 0}
 }
 @media(max-width:680px){.seal svg{width:20px;height:20px}.many.hasSplit .seat:has(.hand+.hand){flex:1.06}.many .hand small{padding:1px 2px}#seats{margin-top:40px}.tablefoot button{font-size:12px}.topline{margin-bottom:0!important}}
+
+/* Rank forecasts and current shoe */
+.insights{padding:0 var(--side) 12px;display:flex;flex-direction:column;flex:1;--space:clamp(10px,1.55vh,18px)}
+.insightNav,.oddsHead,.stockHead,.pick,.picks,.exposures{display:flex;align-items:center}
+.insightNav{gap:clamp(14px,1.5vw,24px);border-bottom:1px solid var(--line)}
+.insightNav button[data-a="view"]{font-size:17px;font-weight:600;gap:7px;min-height:45px;border-radius:0;color:#bab7b7}
+.insightNav button[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 -2px var(--gold)}
+.insightNav .icon{margin-left:auto}
+.insightNav .ico{width:17px;height:17px}
+.insights [hidden]{display:none}
+.insights .chart{padding:0}
+#forecast{display:flex;flex:1;flex-direction:column;justify-content:space-around}
+.oddsGroup{--accent:#efbd76;--tint:#402f20;margin-block:var(--space)}
+.oddsGroup.draw{--accent:#c2acff;--tint:#352c4b}
+.oddsHead{gap:8px;margin-bottom:6px;min-height:20px}
+.oddsHead strong{display:flex;align-items:center;gap:7px;font-size:15px}
+.oddsHead strong:before{content:'';background:var(--accent);height:7px;width:7px;border-radius:50%}
+.oddsHead small,.stockHead span{margin-left:auto;font:13px var(--num);color:#c2bab4}
+.peek{font:12px var(--num);border-radius:5px;padding:3px 5px 2px;color:var(--gold);background:#403329}
+.peek[aria-pressed=true]{background:#233d36;color:var(--green)}
+.picks{gap:7px}
+.pick,.noPick{min-height:clamp(51px,6.8vh,77px);background:#29292d;border:1px solid #403f43;border-radius:8px}
+.pick{flex:1;gap:clamp(6px,.7vw,13px);padding:6px clamp(6px,.74vw,12px);justify-content:center;min-width:0}
+.pick.lead{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+.pick b,.exposures b{display:grid;place-items:center;color:#291e20;background:linear-gradient(#fffcf4,#f3e8d6);font:600 clamp(19px,1.55vw,26px) var(--serif);width:clamp(27px,2.2vw,36px);aspect-ratio:.75;box-shadow:0 2px 3px #0003;border-radius:4px}
+.pick span{font:500 clamp(15px,1.23vw,20px) var(--num);font-variant-numeric:tabular-nums}
+.pick i{display:block;height:4px;background:#ffffff23;border-radius:3px;margin-top:5px}
+.pick i i{background:var(--accent);margin:0}
+.noPick{display:grid;place-items:center;text-align:center;color:#c4bbb5;background:#202024;border-style:dashed;font-size:15px}
+#inventory{border-top:1px solid var(--line);padding-top:var(--space)}
+.stockHead{gap:6px;margin-bottom:8px}
+.stockHead button{font-size:15px;font-weight:600;color:#c1bdb9;padding:3px 9px;border-radius:6px}
+.stockHead button[aria-pressed=true]{background:#35312d;color:#ffd697}
+.stocks{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.stocks>div{display:flex;flex-direction:column;align-items:center;padding:4px 5px 0;border-radius:6px;background:#27272a;font:13px var(--num);color:#cec7c1}
+.stocks b{font:500 17px var(--num);color:var(--fg)}
+.stocks i{display:block;background:#6dc3a3;height:3px;border-radius:2px}
+.stocks .stockUnit{background:none;justify-content:center}
+.stocks .gone{opacity:.52}
+.exposures{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-height:126px;overflow:auto}
+.exposures span{display:grid;justify-items:center;gap:3px}
+.exposures b{width:28px;font-size:18px}
+.exposures small{font:13px var(--num)}
+body.mini .insights{flex:none}
+@media(min-width:981px) and (max-height:810px){
+  .insights{--space:8px;padding-bottom:9px}
+  .insightNav button[data-a="view"]{min-height:38px}
+  .oddsHead{margin-bottom:4px}
+  .pick,.noPick{min-height:45px;padding-block:4px}
+  .pick b{width:26px;font-size:18px}
+  .stockHead{margin-bottom:5px}
+  .stocks>div{padding-top:2px}
+  .stocks b{font-size:16px}
+}
+@media(max-width:980px){.insights{order:3;flex:none}.entry{order:4}}
+@media(max-width:480px){
+  .insightNav{gap:12px}.insightNav button[data-a="view"]{font-size:15px;gap:5px}
+  .insightNav .icon{width:20px}.insightNav .ico{width:15px}
+  .oddsHead{gap:5px}.oddsHead small,.stockHead span{font-size:12px}
+  .oddsHead strong{font-size:14px;gap:5px}
+  .stockHead button{font-size:14px;padding-inline:5px}
+  .picks{gap:4px}.pick{padding:4px 2px;gap:5px}.pick b{font-size:17px;width:23px}.pick span{font-size:14px}
+  .peek{font-size:11px}.stocks{gap:4px}.stocks>div{padding-inline:3px}
+}
+@media(max-width:370px){.oddsHead{flex-wrap:wrap}.insightNav button[data-a="view"] .ico{display:none}.pick{flex-direction:column}.stockHead{flex-wrap:wrap}}
+.oddsHead{flex-wrap:wrap;row-gap:3px}
+.oddsHead em{font-style:normal;color:var(--accent)}
+.oddsHead:has(.peek) small{font-size:12px}
+.oddsHead small{white-space:nowrap}
+.oddsGroup:has(.peek) strong{font-size:14px}
+@media(min-width:761px){
+  body.mini .insights{padding:0 14px}
+  body.mini .insightNav,body.mini #inventory,body.mini .insights .chart{display:none}
+  body.mini #forecast{display:block}
+  body.mini #predictions{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  body.mini .pick,body.mini .noPick{min-height:35px;padding:3px}
+  body.mini .pick b{width:21px;font-size:15px}
+  body.mini .pick span{font-size:15px}
+  body.mini .oddsGroup{margin:7px 0}
+}
+@media(max-width:980px){
+  body.mini .insights{order:3}
+  .insights{--space:8px}
+  .pick,.noPick{min-height:41px;padding-block:3px}
+  .stockHead{margin-bottom:4px}
+  .oddsHead{margin-bottom:4px}
+  .stocks>div{padding-top:2px}
+}
+@media(max-width:760px){
+  body.mini .insights .chart:not([hidden]){display:flex}
+}

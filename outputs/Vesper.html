@@ -246,6 +246,97 @@ body.mini .mix small,body.mini .mix b{display:inline;padding-right:6px}
   .count .meter{height:4px;margin:5px 0 0}
 }
 @media(max-width:680px){.seal svg{width:20px;height:20px}.many.hasSplit .seat:has(.hand+.hand){flex:1.06}.many .hand small{padding:1px 2px}#seats{margin-top:40px}.tablefoot button{font-size:12px}.topline{margin-bottom:0!important}}
+
+/* Rank forecasts and current shoe */
+.insights{padding:0 var(--side) 12px;display:flex;flex-direction:column;flex:1;--space:clamp(10px,1.55vh,18px)}
+.insightNav,.oddsHead,.stockHead,.pick,.picks,.exposures{display:flex;align-items:center}
+.insightNav{gap:clamp(14px,1.5vw,24px);border-bottom:1px solid var(--line)}
+.insightNav button[data-a="view"]{font-size:17px;font-weight:600;gap:7px;min-height:45px;border-radius:0;color:#bab7b7}
+.insightNav button[aria-pressed=true]{color:var(--gold);box-shadow:inset 0 -2px var(--gold)}
+.insightNav .icon{margin-left:auto}
+.insightNav .ico{width:17px;height:17px}
+.insights [hidden]{display:none}
+.insights .chart{padding:0}
+#forecast{display:flex;flex:1;flex-direction:column;justify-content:space-around}
+.oddsGroup{--accent:#efbd76;--tint:#402f20;margin-block:var(--space)}
+.oddsGroup.draw{--accent:#c2acff;--tint:#352c4b}
+.oddsHead{gap:8px;margin-bottom:6px;min-height:20px}
+.oddsHead strong{display:flex;align-items:center;gap:7px;font-size:15px}
+.oddsHead strong:before{content:'';background:var(--accent);height:7px;width:7px;border-radius:50%}
+.oddsHead small,.stockHead span{margin-left:auto;font:13px var(--num);color:#c2bab4}
+.peek{font:12px var(--num);border-radius:5px;padding:3px 5px 2px;color:var(--gold);background:#403329}
+.peek[aria-pressed=true]{background:#233d36;color:var(--green)}
+.picks{gap:7px}
+.pick,.noPick{min-height:clamp(51px,6.8vh,77px);background:#29292d;border:1px solid #403f43;border-radius:8px}
+.pick{flex:1;gap:clamp(6px,.7vw,13px);padding:6px clamp(6px,.74vw,12px);justify-content:center;min-width:0}
+.pick.lead{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+.pick b,.exposures b{display:grid;place-items:center;color:#291e20;background:linear-gradient(#fffcf4,#f3e8d6);font:600 clamp(19px,1.55vw,26px) var(--serif);width:clamp(27px,2.2vw,36px);aspect-ratio:.75;box-shadow:0 2px 3px #0003;border-radius:4px}
+.pick span{font:500 clamp(15px,1.23vw,20px) var(--num);font-variant-numeric:tabular-nums}
+.pick i{display:block;height:4px;background:#ffffff23;border-radius:3px;margin-top:5px}
+.pick i i{background:var(--accent);margin:0}
+.noPick{display:grid;place-items:center;text-align:center;color:#c4bbb5;background:#202024;border-style:dashed;font-size:15px}
+#inventory{border-top:1px solid var(--line);padding-top:var(--space)}
+.stockHead{gap:6px;margin-bottom:8px}
+.stockHead button{font-size:15px;font-weight:600;color:#c1bdb9;padding:3px 9px;border-radius:6px}
+.stockHead button[aria-pressed=true]{background:#35312d;color:#ffd697}
+.stocks{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.stocks>div{display:flex;flex-direction:column;align-items:center;padding:4px 5px 0;border-radius:6px;background:#27272a;font:13px var(--num);color:#cec7c1}
+.stocks b{font:500 17px var(--num);color:var(--fg)}
+.stocks i{display:block;background:#6dc3a3;height:3px;border-radius:2px}
+.stocks .stockUnit{background:none;justify-content:center}
+.stocks .gone{opacity:.52}
+.exposures{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-height:126px;overflow:auto}
+.exposures span{display:grid;justify-items:center;gap:3px}
+.exposures b{width:28px;font-size:18px}
+.exposures small{font:13px var(--num)}
+body.mini .insights{flex:none}
+@media(min-width:981px) and (max-height:810px){
+  .insights{--space:8px;padding-bottom:9px}
+  .insightNav button[data-a="view"]{min-height:38px}
+  .oddsHead{margin-bottom:4px}
+  .pick,.noPick{min-height:45px;padding-block:4px}
+  .pick b{width:26px;font-size:18px}
+  .stockHead{margin-bottom:5px}
+  .stocks>div{padding-top:2px}
+  .stocks b{font-size:16px}
+}
+@media(max-width:980px){.insights{order:3;flex:none}.entry{order:4}}
+@media(max-width:480px){
+  .insightNav{gap:12px}.insightNav button[data-a="view"]{font-size:15px;gap:5px}
+  .insightNav .icon{width:20px}.insightNav .ico{width:15px}
+  .oddsHead{gap:5px}.oddsHead small,.stockHead span{font-size:12px}
+  .oddsHead strong{font-size:14px;gap:5px}
+  .stockHead button{font-size:14px;padding-inline:5px}
+  .picks{gap:4px}.pick{padding:4px 2px;gap:5px}.pick b{font-size:17px;width:23px}.pick span{font-size:14px}
+  .peek{font-size:11px}.stocks{gap:4px}.stocks>div{padding-inline:3px}
+}
+@media(max-width:370px){.oddsHead{flex-wrap:wrap}.insightNav button[data-a="view"] .ico{display:none}.pick{flex-direction:column}.stockHead{flex-wrap:wrap}}
+.oddsHead{flex-wrap:wrap;row-gap:3px}
+.oddsHead em{font-style:normal;color:var(--accent)}
+.oddsHead:has(.peek) small{font-size:12px}
+.oddsHead small{white-space:nowrap}
+.oddsGroup:has(.peek) strong{font-size:14px}
+@media(min-width:761px){
+  body.mini .insights{padding:0 14px}
+  body.mini .insightNav,body.mini #inventory,body.mini .insights .chart{display:none}
+  body.mini #forecast{display:block}
+  body.mini #predictions{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  body.mini .pick,body.mini .noPick{min-height:35px;padding:3px}
+  body.mini .pick b{width:21px;font-size:15px}
+  body.mini .pick span{font-size:15px}
+  body.mini .oddsGroup{margin:7px 0}
+}
+@media(max-width:980px){
+  body.mini .insights{order:3}
+  .insights{--space:8px}
+  .pick,.noPick{min-height:41px;padding-block:3px}
+  .stockHead{margin-bottom:4px}
+  .oddsHead{margin-bottom:4px}
+  .stocks>div{padding-top:2px}
+}
+@media(max-width:760px){
+  body.mini .insights .chart:not([hidden]){display:flex}
+}
 </style></head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -300,9 +391,12 @@ body.mini .mix small,body.mini .mix b{display:inline;padding-right:6px}
 <aside>
 <section class="panel count"><div class="heading"><h2><i data-icon="stat"></i>Hi-Lo count</h2><button data-a="count" title="Count settings and method" id="countInfo"></button></div>
 <div id="stats"></div></section>
-<section class="panel chart"><div class="heading"><h2><i data-icon="grid"></i>Basic strategy</h2><button data-a="guide" class="icon" aria-label="Strategy guide" title="Strategy guide"><i data-icon="info"></i></button></div>
+<section class="panel insights">
+<div class="insightNav"><button data-a="view" data-v="odds" aria-pressed="true"><i data-icon="stat"></i>Card odds</button><button data-a="view" data-v="basic" aria-pressed="false"><i data-icon="grid"></i>Basic strategy</button><button data-a="oddsInfo" id="insightHelp" class="icon" aria-label="About card odds"><i data-icon="info"></i></button></div>
+<div id="forecast"><div id="predictions" aria-live="polite" aria-atomic="true"></div><div id="inventory"></div></div>
+<div class="chart" hidden>
 <div id="tabs"></div>
-<div id="matrix"></div><div id="legend"></div></section>
+<div id="matrix"></div><div id="legend"></div></div></section>
 </aside></main>
 <dialog id="modal"></dialog><div id="toast" role="status"></div>
 <script>const ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
@@ -433,6 +527,33 @@ function getHand(r,id){
 function sequence(r){return r.hands.flatMap((hs,i)=>hs.map((h,j)=>idOf(i,j)))}
 function cardList(r){return r.hands.flat().flatMap(h=>h.cards).concat(r.dealer,r.other)}
 function allCards(g){return g.history.flatMap(cardList).concat(cardList(g.r))}
+// Predict individual ranks, not blackjack values. Counts already contain
+// all Hi-Lo information. Marginalize over the unknown hole card exactly.
+function cardOdds(g){
+  const {r,cfg}=g,seen=allCards(g),n=52*cfg.decks-seen.length;
+  const counts=Array(13).fill(4*cfg.decks);
+  for(const card of seen)counts[ranks.indexOf(card)]--;
+  const hidden=r.dealer.length===1;
+  const up=val(r.dealer[0]);
+  const exclude=hidden&&!opening(r)&&cfg.peek!=='none'?
+    (up===1?10:up===10&&cfg.peek==='both'?1:0):0;
+  const played=r.hands.flat().some(h=>h.split||h.double||h.done||h.cards.length>2);
+  const checked=!!exclude&&(r.peekClear??played);
+  const available=counts.map((c,i)=>checked&&val(ranks[i])===exclude?0:c);
+  const eligible=available.reduce((a,b)=>a+b,0);
+  const issue=g.partial?'Partial shoe':n===0?'Shoe empty':!eligible?'Check the peek or card entries':'';
+  const result={n,counts,hidden,exclude,checked,issue,hole:[],draw:[]};
+  if(issue)return result;
+  // Keep exact integer weights through ranking so equal odds always tie.
+  const rankBy=weights=>{
+    const sum=weights.reduce((a,b)=>a+b,0);
+    return weights.map((w,i)=>({rank:ranks[i],p:sum?w/sum:0,w}))
+      .filter(x=>x.w>0).sort((a,b)=>b.w-a.w);
+  };
+  if(hidden)result.hole=rankBy(available);
+  if(!hidden||n>1)result.draw=rankBy(checked?counts.map((c,i)=>c*eligible-available[i]):counts);
+  return result;
+}
 function metrics(g){
   const cards=allCards(g),seen=cards.length,rc=cards.reduce((a,b)=>a+weight(b),0),left=g.cfg.decks-seen/52;
   return {seen,rc,left,tc:left>0&&!g.partial?rc/left:null};
@@ -484,6 +605,10 @@ function change(g,a,v){
     if(id!=='other')advance(g);
   }else if(a==='other'){
     if(id==='other')r.turn=r.last;else{r.last=id;r.turn='other'}
+  }else if(a==='peekClear'){
+    const odds=cardOdds(g);
+    if(!odds.exclude||g.partial)return false;
+    r.peekClear=!odds.checked;
   }else if(a==='next'){
     g.history.push(r);g.r=round(cfg);
   }else if(a==='partial'){g.partial=!g.partial}
@@ -671,6 +796,61 @@ function countPlay(){
     cell('Golden rule',gold?'S':null,goldenRule?'—':'Off',gold?'goldActive':'')+'</div>'+
     (c?'<div class="returnLine"><span>Combined · Est. chips per 100 hands</span><b>'+pretty(c.v*100,2)+'</b></div>':'')
 }
+let insight='odds',inventoryView='shoe';
+function showInsight(view){
+  insight=view;
+  for(const b of document.querySelectorAll('[data-a="view"]'))b.setAttribute('aria-pressed',b.dataset.v===view);
+  const chart=view==='basic';
+  $('forecast').hidden=chart;
+  document.querySelector('.chart').hidden=!chart;
+  $('insightHelp').dataset.a=chart?'guide':'oddsInfo';
+  $('insightHelp').setAttribute('aria-label',chart?'Strategy guide':'About card odds');
+  fit();
+}
+function drawOdds(){
+  const {r,cfg}=g,o=cardOdds(g),max=4*cfg.decks;
+  const pct=p=>(p*100).toFixed(2)+'%';
+  const reveal=o.hidden&&r.turn==='dealer'&&!opening(r);
+  const peek=o.exclude&&!g.partial?'<button class="peek" data-a="peekClear" aria-pressed="'+o.checked+'" title="Toggle whether the dealer checked and ruled out blackjack">'+
+    (o.checked?'✓ No blackjack':'Peek clear?')+'</button>':'';
+  function group(type,title,list,empty){
+    const top=list.slice(0,3),cut=top.at(-1);
+    const tied=cut?list.filter(x=>x.w===cut.w).length:0;
+    const extra=cut?list.slice(3).filter(x=>x.w===cut.w).length:0;
+    const same=top.length>1&&top[0].w===cut.w;
+    let tie='';
+    if(same)tie=tied===13?'All 13 tied':tied+' tied for first';
+    else if(extra)tie='+'+extra+' tied for '+(top[1].w===cut.w?'2nd':'3rd');
+    else if(top.length>1&&top[0].w===top[1].w)tie='2 tied for first';
+    else if(top.length===3&&top[1].w===top[2].w)tie='2 tied for second';
+    const coverage=top.reduce((sum,x)=>sum+x.p,0);
+    const subtitle=cut?(tie?tie+' · ':'')+'<em>'+pct(coverage)+' total</em>':'';
+    const cards=top.map(x=>{
+      const lead=x.w===top[0].w&&x.w!==top[1]?.w;
+      return '<div class="pick'+(lead?' lead':'')+'"><b>'+x.rank+'</b><span>'+pct(x.p)+
+        '<i><i style="width:'+pct(x.p)+'"></i></i></span></div>';
+    }).join('');
+    return '<div class="oddsGroup '+type+'"><div class="oddsHead"><strong>'+title+'</strong>'+
+      (type==='hole'?peek:'')+'<small title="Chance of any displayed rank">'+subtitle+'</small></div>'+
+      (cards?'<div class="picks">'+cards+'</div>':'<div class="noPick">'+empty+'</div>')+'</div>';
+  }
+  const holeEmpty=r.dealer.length>1?'Revealed · '+r.dealer[1]:!o.hidden?'Waiting for the upcard':o.issue;
+  const drawEmpty=g.partial?'Track from a fresh shoe to see odds':o.issue||'Only the hole card remains';
+  put('predictions',group('hole',reveal?'Dealer flip':'Dealer hole card',o.hole,holeEmpty)+
+    group('draw',r.finished?'Next round':r.dealer.length>1?'Dealer draw':'Next draw',o.draw,drawEmpty));
+  const exposed=inventoryView==='seen';
+  const tabBtn=(id,txt)=>'<button data-a="inventory" data-v="'+id+'" aria-pressed="'+(inventoryView===id)+'">'+txt+'</button>';
+  const heading='<div class="stockHead">'+tabBtn('shoe','Shoe')+tabBtn('seen','Exposed · '+cardList(r).length)+
+    '<span>'+(g.partial?'Partial shoe':cfg.decks+'D · '+o.n+' unseen')+'</span></div>';
+  let body;
+  if(exposed){
+    const cards=cardList(r);
+    body=cards.length?'<div class="exposures">'+cards.map(x=>'<span><b>'+x+'</b><small class="'+tone(weight(x))+'">'+pretty(weight(x))+'</small></span>').join('')+'</div>':'<div class="noPick">No exposed cards this round</div>';
+  }else if(g.partial)body='<div class="noPick">Rank totals require a complete count.</div>';
+  else body='<div class="stocks">'+o.counts.map((n,i)=>'<div class="'+(n===0?'gone':'')+'"><span>'+ranks[i]+'</span><b>'+n+
+    '</b><i style="width:'+pct(n/max)+'"></i></div>').join('')+'<div class="stockUnit">of '+max+'</div></div>';
+  put('inventory',heading+body);
+}
 function drawCount(){
   const {m,change}=countLesson();
   const stat=(label,number,dp=0)=>'<div><span>'+label+'</span><strong class="'+tone(number)+'">'+pretty(number,dp)+'</strong></div>';
@@ -758,6 +938,7 @@ function draw(){
   $('seats').classList.toggle('hasSplit',r.hands.some(h=>h.length>1));
   put('countInfo','Shoe '+num(g.num)+' · '+cfg.decks+' decks '+icon('info'));
   drawCount();
+  drawOdds();
   const reminder=document.querySelector('#countPlay .goldActive');
   const token=reminder&&o.ready&&personalStand(id)?id+'-'+getHand(r,id).cards.join('-'):'';
   if(token&&token!==alertKey)reminder.classList.add('pulse');
@@ -926,6 +1107,15 @@ function keys(){
     '<p class="note">'+(unsaved?'Browser storage unavailable.':'Saved in this browser on this device. Use one tab per session.')+'</p>')
 }
 const commands={
+  view:showInsight,
+  inventory:v=>{inventoryView=v;drawOdds();fit()},
+  peekClear:()=>{commit('peekClear');focusAction()},
+  oddsInfo:()=>show('Next card odds',
+    '<h3>Which card will I see?</h3><p>Next draw is a new card off the shoe. Dealer hole card is the card already face down. When you stand and the dealer flips it, read the dealer row. A new round assumes the same shoe until you select New shoe.</p>'+
+    '<h3>How to read the three ranks</h3><p>Each percentage is the chance of that exact rank. The total is the chance of any of the ranks shown in that row. Tens, jacks, queens and kings are separate. Equal chances share a place. If more ranks tie than fit, the three shown follow keypad order.</p>'+
+    '<p>With a fair shuffle, each unseen card is equally likely. For example, 30 remaining queens among 400 unseen cards give a 7.50% chance of a queen. Hi-Lo summarizes those same cards, so counting it twice would distort the odds.</p>'+
+    '<h3>Did the dealer check?</h3><p>Use Peek clear? after the dealer checks and rules out blackjack. Vesper assumes a clear check once a player acts under peek rules. Tap again to correct it. With an ace showing, a cleared peek rules out a ten-value hole card. The next draw accounts for the reserved card. Without that information both rows can match.</p>'+
+    '<p class="note">Shoe includes the hidden card until it is revealed. Exposed groups this round’s cards by hand. The forecast assumes a complete record from the shuffle. It leaves the strategy recommendations unchanged.</p>'),
   explain,
   table:()=>table(),players:v=>table(+v,Math.min(+v,chosen('seatPick'))-1),
   seatPick:v=>table(chosen('players'),+v-1),

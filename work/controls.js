@@ -130,6 +130,15 @@ function keys(){
     '<p class="note">'+(unsaved?'Browser storage unavailable.':'Saved in this browser on this device. Use one tab per session.')+'</p>')
 }
 const commands={
+  view:showInsight,
+  inventory:v=>{inventoryView=v;drawOdds();fit()},
+  peekClear:()=>{commit('peekClear');focusAction()},
+  oddsInfo:()=>show('Next card odds',
+    '<h3>Which card will I see?</h3><p>Next draw is a new card off the shoe. Dealer hole card is the card already face down. When you stand and the dealer flips it, read the dealer row. A new round assumes the same shoe until you select New shoe.</p>'+
+    '<h3>How to read the three ranks</h3><p>Each percentage is the chance of that exact rank. The total is the chance of any of the ranks shown in that row. Tens, jacks, queens and kings are separate. Equal chances share a place. If more ranks tie than fit, the three shown follow keypad order.</p>'+
+    '<p>With a fair shuffle, each unseen card is equally likely. For example, 30 remaining queens among 400 unseen cards give a 7.50% chance of a queen. Hi-Lo summarizes those same cards, so counting it twice would distort the odds.</p>'+
+    '<h3>Did the dealer check?</h3><p>Use Peek clear? after the dealer checks and rules out blackjack. Vesper assumes a clear check once a player acts under peek rules. Tap again to correct it. With an ace showing, a cleared peek rules out a ten-value hole card. The next draw accounts for the reserved card. Without that information both rows can match.</p>'+
+    '<p class="note">Shoe includes the hidden card until it is revealed. Exposed groups this round’s cards by hand. The forecast assumes a complete record from the shuffle. It leaves the strategy recommendations unchanged.</p>'),
   explain,
   table:()=>table(),players:v=>table(+v,Math.min(+v,chosen('seatPick'))-1),
   seatPick:v=>table(chosen('players'),+v-1),

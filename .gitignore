@@ -10,6 +10,8 @@
 !/work/decisiontest.py
 !/work/goldtest.py
 !/work/simulate.cjs
+!/work/odds-test.cjs
+!/work/test_forecast.py
 /outputs/*
 !/outputs/Vesper.html
 !/outputs/Vesper-Review.html
