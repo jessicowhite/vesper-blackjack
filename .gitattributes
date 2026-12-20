@@ -1,0 +1,3 @@
+* text=auto eol=lf
+outputs/*.html -text
+*.zip binary

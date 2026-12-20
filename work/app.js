@@ -1,0 +1,297 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const icon=name=>'<svg class="ico" aria-hidden="true"><use href="#'+name+'"/></svg>';
+const put=(id,s)=>$(id).innerHTML=s;
+document.querySelectorAll('[data-icon]').forEach(e=>e.outerHTML=icon(e.dataset.icon));
+const storageKey='vesper-table-v1';
+let goldenRule=true,alertKey='';
+let g=shoe(),back=[],mini=false,tab='hard',fixed=false,play,ruleKey='',timer,unsaved=false;
+try{
+  const data=JSON.parse(localStorage.getItem(storageKey));
+  if(data){g=data.g;back=data.back;mini=data.mini;goldenRule=data.goldenRule!==false}
+}catch{unsaved=true}
+function save(){
+  try{localStorage.setItem(storageKey,JSON.stringify({g,back,mini,goldenRule}))}
+  catch{if(!unsaved)toast('Storage unavailable. Keep this tab open.');unsaved=true}
+}
+function toast(msg){clearTimeout(timer);$('toast').textContent=msg;$('toast').style.display='block';timer=setTimeout(()=>$('toast').style.display='none',3200)}
+function snapshot(full=false){
+  const item=full?{full:structuredClone(g)}:{r:structuredClone(g.r),partial:g.partial,rounds:g.history.length,cfg:g.cfg};
+  back.push(item);if(back.length>500)back.shift()
+}
+function undo(){
+  const item=back.pop();if(!item)return toast('Nothing to undo');
+  if(item.full)g=item.full;
+  else {g.history.length=item.rounds;g.r=item.r;g.cfg=item.cfg;g.partial=item.partial}
+  fixed=false;save();draw()
+}
+function commit(a,v){
+  if(a==='card'&&allCards(g).filter(r=>r===v).length>=4*g.cfg.decks)return toast('All '+v+' cards accounted for. Check the shoe or undo.');
+  if(a==='next'&&!cardList(g.r).length)return toast('Enter a card first');
+  snapshot();
+  if(!change(g,a,v)){
+    back.pop();return toast(g.r.finished?'Round complete. Start a new round.':'That hand is closed to hits. Choose an action.')
+  }
+  fixed=false;save();draw()
+}
+const pretty=(n,dp=0)=>n==null?'—':(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(dp);
+const tone=n=>n>0?'pos':n<0?'neg':'';
+const num=n=>String(n).padStart(2,'0');
+function seatName(id,short=false){
+  if(id==='dealer')return 'Dealer';
+  if(id==='other')return 'Other cards';
+  const [i,j]=id.split(':').map(Number),multi=g.cfg.seats>1,own=g.cfg.me===i;
+  let name=multi?(own?(short?'You':'You · Seat '+(i+1)):(short?'S'+(i+1):'Seat '+(i+1))):'You';
+  if(g.r.hands[i].length>1)name+=(short?' ':' · Hand ')+(j?'B':'A');
+  return name
+}
+function rowCards(cards,min,hidden,active){
+  let s=cards.map(c=>'<div class="card real '+(c==='10'?'ten':'')+'" data-r="'+c+'">'+c+'</div>').join('');
+  for(let i=cards.length;i<min;i++)s+=hidden&&i===1?'<div class="card back" aria-label="Face down"><svg viewBox="0 0 40 44"><use href="#spade"/></svg></div>':'<div class="card ghost '+(i===cards.length?'first':'')+'">'+(active&&i===cards.length?icon('plus'):'')+'</div>';
+  return '<div class="cards" data-n="'+Math.max(min,cards.length)+'">'+s+'</div>'
+}
+function personalStand(id){
+  const {r,cfg}=g,h=getHand(r,id);
+  return goldenRule&&!!h&&Number(id.split(':')[0])===cfg.me&&h.cards.length>=2&&
+    !r.finished&&!h.double&&!status(h,cfg)&&[12,13].includes(score(h.cards).total)
+}
+function renderHand(id){
+  const {r,cfg}=g,h=getHand(r,id),c=cardsAt(r,id),d=id==='dealer',active=r.turn===id&&!r.finished;
+  const {total,soft}=score(c);
+  const many=cfg.seats>=4,own=h&&+id.split(':')[0]===cfg.me;
+  let tag=h?status(h,cfg)||h.double||'':'';
+  if(tag==='21'||tag==='Split aces')tag='';
+  if(h?.free)tag='Free'+(tag?' · '+tag:'');
+  if(many)tag=tag.replace('Blackjack','BJ').replace('Six-card Charlie','6 cards');
+  if(own&&!active&&!tag&&c.length>=2&&!opening(r)&&!r.finished&&r.turn!=='other'){
+    const pair=c.length===2&&val(c[0])===val(c[1])?val(c[0]):0;
+    const suggested=compareHand(g,h)?.a||play(total,soft,c.length,val(r.dealer[0]),!!h.split,!!h.free,pair);
+    tag=faces[suggested];
+  }
+  const personal=personalStand(id);
+  const totalText=(soft&&c.length>1&&total<21&&!many?'Soft ':'')+total;
+  const label=seatName(id,many)+(c.length?'<b>'+totalText+'</b>':'');
+  const pick=h&&cfg.seats>1;
+  const caption=pick?'<button class="label" data-a="takeSeat" data-v="'+id.split(':')[0]+'" aria-pressed="'+own+'" title="'+(own?'Your seat':'Make this my seat')+'">'+label+'</button>':'<div class="label">'+label+'</div>';
+  return '<div class="hand '+(active?'active ':'')+(personal?'personal ':'')+(own?'mine':'')+'">'+caption+
+    rowCards(c,2,d&&(c.length===0||r.turn!=='dealer'||opening(r)),active)+(tag?'<small>'+tag+'</small>':'')+'</div>'
+}
+function dealerLabel(){
+  const {r,cfg}=g,t=score(r.dealer).total;
+  return t===22&&cfg.push?'Push 22':t>21?'Bust':t===21&&r.dealer.length===2?'Blackjack':'Stand'
+}
+function fit(){
+  const area=$('seats'),seats=g.cfg.seats;
+  $('dealer').querySelector('.cards').style.removeProperty('--w');
+  const cap=parseFloat(getComputedStyle($('dealer').querySelector('.card')).width);
+  const w=Math.min(cap,Math.max(23,(area.clientWidth/seats-9)/1.46));
+  area.style.setProperty('--w',w+'px');
+  document.querySelectorAll('.cards').forEach(row=>{
+    const count=+row.dataset.n,room=row.parentNode.clientWidth-5;
+    let width=row.closest('#dealer')?cap:w;
+    width=Math.min(width,Math.max(17,room/(1+.29*(count-1))));
+    row.style.setProperty('--w',width+'px');
+    const move=Math.min(8,(room-count*width)/(count-1));
+    row.style.setProperty('--move',move+'px');
+    row.classList.toggle('overlap',move<0);
+    row.classList.toggle('tight',move<-.32*width);
+  });
+  const felt=area.closest('.felt'),y=($('dealer').offsetTop+$('dealer').offsetHeight+area.offsetTop)/2;
+  felt.querySelector('.lines').style.height=y/.568+'px';
+  felt.querySelector('.seal').style.top=y+'px';
+}
+function suggestion(){
+  const {r,cfg}=g,id=r.turn,h=getHand(r,id),o=options(g),init=opening(r),who=seatName(id);
+  if(id==='other')return ['Count only','Enter each additional exposed card once. Select Resume to return.'];
+  if(r.finished)return ['Round complete','Dealer '+score(r.dealer).total+' · '+dealerLabel()+'  /  '+cardList(r).length+' cards counted'];
+  if(init){
+    if(id==='dealer')return ['Dealer upcard','Enter the face-up card only.'];
+    const first=!h.cards.length;
+    return [first?'First card':'Second card',cfg.seats===1?(first?'Enter your card, then the dealer’s upcard.':'Enter your next card to see the play.'):'Enter '+(first?'card 1':'card 2')+' for '+who+'.'];
+  }
+  if(id==='dealer'){
+    const my=r.hands[cfg.me].map(h=>status(h,cfg)).join(' / ');
+    return [r.dealer.length===1?'Reveal dealer card':'Dealer hits',my+' · Enter the next visible dealer card.'];
+  }
+  if(h.double||h.cards.length===1)return [h.double||'Split hand',who+' · Enter one card.'];
+  const {total,soft}=score(h.cards),pair=o.split?val(h.cards[0]):0,u=val(r.dealer[0]);
+  const a=play(total,soft,h.cards.length,u,!!h.split,!!h.free,pair);
+  const kind=pair?'pairs':soft?'soft':'hard',key=pair||total;
+  const name=pair?'Pair of '+(pair===1?'aces':pair+'s'):(soft?'Soft ':'Hard ')+total;
+  const text=(cfg.seats>1?who+' · ':'')+name+' vs '+r.dealer[0]+(h.free?' · Free hand':a==='D'&&cfg.mode==='free'?' · Paid double':'');
+  return [faces[a],text,a,kind,key]
+}
+function countLesson(){
+  const m=metrics(g), cards=allCards(g), n=g.cfg.decks*52-m.seen;
+  const lowDealt=cards.filter(c=>weight(c)===1).length;
+  const highDealt=lowDealt-m.rc;
+  const high=20*g.cfg.decks-highDealt,low=20*g.cfg.decks-lowDealt;
+  const start=m.rc-cardList(g.r).reduce((s,c)=>s+weight(c),0);
+  const change=pretty(start)+' → '+pretty(m.rc);
+  const left=m.rc>0?'high':'low';
+  const run=!m.seen?'Low cards add 1. High cards take 1 away.':
+    !m.rc?'You’ve seen as many lows as highs.':
+    'You’ve seen '+Math.abs(m.rc)+' more '+(m.rc>0?'lows than highs.':'highs than lows.');
+  const diff=Math.abs(m.tc);
+  const amount=diff<1?'Less than 1':diff===1?'1':'About '+Number(diff.toFixed(1));
+  const truth=g.partial?'Missing cards make the mix uncertain.':
+    !n?'No cards left. Start a new shoe.':!m.rc?'Equal numbers of highs and lows left.':
+    amount+' extra '+left+' '+(diff<=1||Number(diff.toFixed(1))===1?'card':'cards')+' per deck left.';
+  const pct=x=>(100*x/n).toFixed(1)+'%';
+  const mix=g.partial?'Partial shoe':!n?'Shoe empty':'High '+pct(high)+' · Low '+pct(low);
+  return {m,n,high,low,highDealt,lowDealt,start,change,run,truth,mix,pct}
+}
+function countPlay(){
+  const {r,cfg}=g,hands=r.hands[cfg.me];
+  const j=hands.findIndex(h=>!status(h,cfg));
+  const id=idOf(cfg.me,j),h=hands[j];
+  const idle=message=>'<div class="playIdle"><b>Your plays</b><span>'+message+'</span></div>';
+  if(r.finished)return idle('Round complete');
+  if(!h)return idle('Your hand is complete');
+  if(h.double)return idle('Double locked in · Enter one card');
+  if(!r.dealer.length||h.cards.length<2){
+    return idle(!h.cards.length?'Enter your cards and the dealer upcard':!r.dealer.length?'Waiting for the dealer upcard':'Waiting for your second card');
+  }
+  const {total,soft}=score(h.cards);
+  const pair=cfg.split&&!h.split&&h.cards.length===2&&val(h.cards[0])===val(h.cards[1])?val(h.cards[0]):0;
+  const c=comparison||compareHand(g,h);
+  const base=comparison?.chartAct||play(total,soft,h.cards.length,val(r.dealer[0]),!!h.split,!!h.free,pair);
+  const action=c?.a||base;
+  const prefix=hands.length>1?'Hand '+(j?'B':'A'):cfg.seats>1?'Seat '+(cfg.me+1):'You';
+  const hand=pair?h.cards.join(' + '):(soft?'Soft ':'Hard ')+total;
+  const gold=personalStand(id);
+  const ranked=c?Object.entries(c.values).sort((a,b)=>b[1]-a[1]):[];
+  const gap=ranked.length>1?ranked[0][1]-ranked[1][1]:null;
+  const close=gap!==null&&gap<.01;
+  const margin=gap===null?'Only available move':gap<1e-9?'Tied for best return':
+    (close?'Close call · ':'')+(gap<.0001?'&lt;0.01':(gap*100).toFixed(2))+' chips over '+faces[ranked[1][0]].toLowerCase();
+  const note=!c?(g.partial?'Partial shoe · Basic only':'Count unavailable'):margin;
+  const cell=(name,a,empty='',extra='')=>'<div class="'+extra+'"><span>'+name+'</span><b class="'+(a||'neutral')+'">'+(a?faces[a]:empty)+'</b></div>';
+  return '<div class="countDecision '+action+'"><div class="callout"><small>'+(c?'Combined':'Basic only')+'</small><strong>'+faces[action].toUpperCase()+'</strong></div>'+
+    '<div class="matchup"><b>'+prefix+' · '+hand+' vs '+r.dealer[0]+'</b><span>'+note+'</span></div></div>'+
+    '<div class="playSources">'+cell('Basic',base)+cell('True count',c?.tcAct,'—')+
+    cell('Golden rule',gold?'S':null,goldenRule?'—':'Off',gold?'goldActive':'')+'</div>'+
+    (c?'<div class="returnLine"><span>Combined · Est. chips per 100 hands</span><b>'+pretty(c.v*100,2)+'</b></div>':'')
+}
+function drawCount(){
+  const {m,change}=countLesson();
+  const stat=(label,number,dp=0)=>'<div><span>'+label+'</span><strong class="'+tone(number)+'">'+pretty(number,dp)+'</strong></div>';
+  put('stats','<div class="countNumbers">'+stat(g.partial?'Observed count':'Running count',m.rc)+
+    stat('True count <small>est.</small>',m.tc,2)+'</div>'+
+    '<div id="countPlay" role="status" aria-atomic="true">'+countPlay()+'</div>'+
+    '<div class="labelrow"><span><b>'+m.seen+'</b> cards seen</span><span class="movement">Round <b>'+change+'</b></span><span>'+(g.partial?'Partial shoe':'<b>'+m.left.toFixed(2)+'</b> decks left')+'</span></div><div class="meter" style="--segment:'+(100/g.cfg.decks)+'%"><div style="width:'+(100*m.seen/(g.cfg.decks*52))+'%"></div></div>');
+}
+let comparison=null;
+function explainMove(c){
+  const {total,soft,n,unseen,bust,make21,a,values}=c;
+  const pct=x=>(100*x/n).toFixed(1)+'%';
+  if(a==='FS'||a==='P')return 'Splitting gives you two hands.'+(a==='FS'?' The house covers the second.':'');
+  if(soft)return 'Your ace can count as 1. One hit can’t bust you.';
+  if(total===11)return 'Cards that give you 21 · '+pct(unseen[10])+' now, 30.8% in a fresh shoe.';
+  if(total<11)return 'No card can bust you. A ten gives you '+(total+10)+'.';
+  if(!('H' in values))return 'You can’t hit a hard '+total+' at this table.';
+  if(g.cfg.charlie&&getHand(g.r,g.r.turn).cards.length===5)return pct(n-bust)+' of unseen cards win by six-card Charlie.';
+  return 'Bust on a hit · '+pct(bust)+' now, '+((total-8)*100/13).toFixed(1)+'% in a fresh shoe.';
+}
+function showComparison(chartAct){
+  const {r,cfg}=g,h=getHand(r,r.turn),box=$('compare');
+  const mine=chartAct&&h&&Number(r.turn.split(':')[0])===cfg.me;
+  comparison=null;
+  box.hidden=!mine;
+  if(!mine){box.innerHTML='';return}
+  const c=compareHand(g,h);
+  if(!c){
+    box.innerHTML='<b>No count adjustment</b><span>'+(g.partial?'Partial shoe. Too many unknown cards to adjust the play.':'Too few cards left to compare moves.')+'</span>';
+    return
+  }
+  const changes=c.a!==chartAct;
+  const ordered=Object.values(c.values).sort((a,b)=>b-a);
+  const gap=ordered.length>1?ordered[0]-ordered[1]:null;
+  comparison={...c,chartAct,changes,gap};
+  box.innerHTML='<button data-a="explain" class="'+(changes?'different':'')+'"><b>'+(gap!==null&&gap<.01?'Close call':'Your hand')+'</b><span>'+
+    explainMove(c)+'</span><em>Why '+icon('arrow')+'</em></button>'
+}
+function explain(){
+  if(!comparison)return;
+  const c=comparison,m=metrics(g);
+  const actual=faces[c.a],base=faces[c.chartAct],scores=Object.entries(c.values).sort((a,b)=>b[1]-a[1]);
+  const pct=x=>(100*x/c.n).toFixed(1)+'%';
+  const keyPoint='Basic strategy says '+base.toLowerCase()+'. The true count estimate says '+faces[c.tcAct].toLowerCase()+'. With all recorded cards included, '+actual.toLowerCase()+' has the highest estimated return.';
+  const reason=c.soft?'A ten makes the ace switch to 1, leaving you at '+c.total+'.':
+    c.total<12?'A ten gives you '+(c.total+10)+'.':'A ten busts you. Aces count as 1 here.';
+  const nextCard=('H' in c.values)?'<p>'+reason+' Out of '+c.n+' unseen cards, '+c.bust+' would bust you ('+pct(c.bust)+') and '+c.make21+' would give you 21 ('+pct(c.make21)+').</p>':'<p>You cannot hit a hard '+c.total+' under these table rules.</p>';
+  const gap=c.gap;
+  const dealer='<p>With '+(g.r.dealer[0]==='A'?'an ace':g.r.dealer[0])+' showing, the dealer would bust about '+(100*c.dealerBust).toFixed(1)+'% of the time if they play out the hand.'+
+    (g.cfg.push?' Another '+(100*c.push22).toFixed(1)+'% ends on 22, which pushes.':'')+'</p>';
+  const rows=scores.map(([a,v])=>{
+    const tags=[a===c.a?'Combined':'',a===c.chartAct?'Basic':'',a===c.tcAct?'True count':'',a==='S'&&personalStand(g.r.turn)?'Golden rule':''].filter(Boolean);
+    return '<div class="row '+(a===c.a?'gold':'')+'"><span>'+faces[a]+'<small>'+tags.join(' · ')+'</small></span><b>'+pretty(v*100,2)+'</b></div>'
+  }).join('');
+  show('Why '+actual.toLowerCase()+'?', '<h3>'+(c.soft?'Soft ':'Hard ')+c.total+' vs '+g.r.dealer[0]+' · True count '+pretty(m.tc,2)+'</h3><p>'+keyPoint+'</p>'+
+    (personalStand(g.r.turn)?'<p class="gold">Your personal rule says Stand. The highlighted play still follows Combined.</p>':'')+
+    nextCard+dealer+'<h3>Compare the plays</h3>'+
+    '<p>Imagine playing this same hand 100 times, starting with one chip each time. These are the estimated chips gained or lost in total. Higher is better, even if every choice loses on average.</p>'+rows+
+    (gap!==null&&gap<.01?'<p class="gold">Close call. Less than one chip separates the top two moves over 100 hands. Small changes could reverse them.</p>':'')+
+    '<p class="note">Basic uses the standard chart for this table. True count uses an estimated mix of high and low cards. Combined applies the same hand and dealer rules to the individual ranks left in the shoe. It uses the count information once and keeps that mix fixed for future draws. All returns are estimates.</p>')
+}
+function draw(){
+  const {cfg,r}=g,id=r.turn,init=opening(r),o=options(g);
+  if(ruleKey!==JSON.stringify(cfg)){ruleKey=JSON.stringify(cfg);play=strategy(cfg)}
+  document.body.classList.toggle('mini',mini);put('compactBtn',icon(mini?'expand':'compact'));
+  put('game',modes[cfg.mode]+icon('chev'));put('round','Round '+num(g.history.length+1));
+  put('dealer',renderHand('dealer'));
+  $('seats').className=cfg.seats>=4?'many':'';
+  put('seats',r.hands.map((hands,i)=>'<div class="seat">'+hands.map((h,j)=>renderHand(idOf(i,j))).join('')+'</div>').join(''));
+  put('seatInfo',icon('players')+'Add to table'+(cfg.seats>1?'<span>'+cfg.seats+' seats · You '+(cfg.me+1)+'</span>':''));
+  $('other').className=id==='other'?'chosen':'';
+  put('other',id==='other'?icon('check')+'Resume · '+r.other.length:icon('plus')+'Other cards'+(r.other.length?' ('+r.other.length+')':''));
+  $('other').title='Count additional visible cards without changing a hand';
+  const [headline,detail,chartAct,kind,key]=suggestion();
+  showComparison(chartAct);
+  const act=comparison?.a||chartAct;
+  $('suggest').closest('.advice').classList.toggle('combined',!!comparison);
+  put('suggest','<strong class="'+(act||'')+'">'+(act?faces[act]:headline)+'</strong>'+(chartAct?'<small class="basicTag">'+(comparison?'Combined':'Basic strategy')+'</small>':'')+'<span>'+detail+'</span>');
+  const btn=(a,t,on,rec)=>'<button data-a="'+a+'" '+(on?'':'disabled')+' class="'+(rec?'rec':'')+'">'+t+'</button>';
+  put('actions',id==='other'?btn('other','Resume',true,true):r.finished?btn('next','New round '+icon('arrow'),true,true):
+    (o.late?btn('late','Surrender',true,act==='R'):'')+btn('split',o.split&&o.fs?'Free split':'Split',o.split,['FS','P'].includes(act))+btn('double',o.double&&o.fd?'Free double':'Double',o.double,['D','FD'].includes(act))+btn('stand','Stand',o.ready,act==='S'));
+  put('target',r.finished&&id!=='other'?'Round closed':'<span>'+(id==='other'?'Counting':'Dealing to')+'</span>'+seatName(id));
+  $('undo').disabled=!back.length;$('next').disabled=!cardList(r).length||id==='other';
+  $('pad').querySelectorAll('button').forEach(b=>b.disabled=r.finished&&id!=='other');
+  $('seats').classList.toggle('hasSplit',r.hands.some(h=>h.length>1));
+  put('countInfo','Shoe '+num(g.num)+' · '+cfg.decks+' decks '+icon('info'));
+  drawCount();
+  const reminder=document.querySelector('#countPlay .goldActive');
+  const token=reminder&&o.ready&&personalStand(id)?id+'-'+getHand(r,id).cards.join('-'):'';
+  if(token&&token!==alertKey)reminder.classList.add('pulse');
+  alertKey=token;
+  put('partial',g.partial?'<button data-a="count">Partial shoe</button>':'');
+  if(!fixed)tab=kind||'hard';
+  drawChart(kind,key);fit()
+}
+function drawChart(kind,key){
+  const {r,cfg}=g,h=getHand(r,r.turn),up=val(r.dealer[0]),live=kind===tab;
+  const current=live?key:null;
+  put('tabs',['hard','soft','pairs'].map((x,i)=>'<button data-a="tab" data-v="'+x+'" class="'+(tab===x?'sel':'')+'">'+['Hard totals','Soft totals','Pairs'][i]+'</button>').join(''));
+  let grid='<b class="axis">vs</b>'+ups.map(x=>'<b class="'+(up===val(x)?'lit':'')+'">'+x+'</b>').join('');
+  let rows=tab==='hard'?[8,9,10,11,12,13,14,15,16,17]:tab==='soft'?[12,13,14,15,16,17,18,19,20]:[1,10,9,8,7,6,5,4,3,2];
+  const codes=new Set();
+  for(let k of rows){
+    const pair=tab==='pairs'?k:0,s=tab==='soft'||pair===1;
+    const t=pair?(pair===1?12:pair*2):k;
+    const highlight=current!=null&&(k===current||tab==='hard'&&(k===8&&current<8||k===17&&current>17));
+    const label=pair?(pair===1?'A,A':pair+','+pair):s?'A,'+(k===12?'A':k-11):k===8?'≤ 8':k===17?'17+':k;
+    grid+='<b class="'+(highlight?'lit':'')+'">'+label+'</b>';
+    for(let u of ups){
+      const isFocus=highlight&&val(u)===up;
+      let a=play(t,s,2,val(u),false,false,pair);
+      if(highlight)a=play(score(h.cards).total,s,h.cards.length,val(u),!!h.split,!!h.free,pair);
+      codes.add(a);
+      grid+='<span class="'+a+(isFocus?' focus':'')+'" title="'+label+' vs '+u+' · '+faces[a]+'">'+a+'</span>';
+    }
+  }
+  put('matrix',grid);
+  put('legend',Object.keys(faces).filter(a=>codes.has(a)).map(a=>'<span><b class="'+a+'">'+a+'</b>'+faces[a]+'</span>').join(''))
+}
+put('pad',ranks.map(x=>'<button data-a="card" data-v="'+x+'" title="'+(x==='A'?'A or 1':x==='10'?'T or 0':x)+'">'+x+'<small class="'+(tone(weight(x))||'neutral')+'">'+pretty(weight(x))+'</small></button>').join(''));
+window.addEventListener('resize',fit);
+

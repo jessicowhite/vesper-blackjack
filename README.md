@@ -1,0 +1,33 @@
+# Vesper Blackjack
+
+Vesper is an offline blackjack practice and hand-review app. Download the repository from **Code → Download ZIP**, extract it, and open [Vesper.html](outputs/Vesper.html) in your browser. The app works as a single file. Session data stays in browser storage.
+
+## Enter a hand
+
+1. Choose a game under **Rules**. Use **Add to table** to set the number of seats and select yours. Count a shared card only once.
+2. Enter each player's first card, the dealer upcard, then each player's second card. Follow the highlighted seat.
+3. Type a rank to hit. Use **1** or **A** for an ace, **0** or **T** for ten, **2–9**, **J**, **Q**, and **K** for the other ranks. Press **U** to undo. Enter activates the focused button.
+4. Use **New round** to keep the count. Choose **New shoe** after a shuffle.
+
+**Combined** highlights the play with the highest estimated return using the remaining card mix. Basic strategy and the Hi-Lo true count estimate appear alongside it. The Golden Rule flashes a Stand reminder on 12 and 13. It never changes the selected play. A partial shoe falls back to Basic.
+
+## Review the simulation
+
+Open [the 10,000-round review](outputs/Vesper-Review.html) locally to inspect hit decisions and outcomes. The [audit archive](outputs/Vesper-Audit.zip) contains the historical app, simulation script, seed, and CSV logs. The historical default forced Stand on 12 and 13. Combined tied True Count for the best result in that sample, and all four methods lost chips.
+
+The simulation assumes heads-up Infinite Free Bet with eight decks and a cut between roughly 45% and 55%. The cut range models an observed midpoint. Results depend on the rule assumptions and the cards dealt.
+
+## Development
+
+Edit the HTML, CSS, and JavaScript in `work/`. Run these commands from the repository root with Python 3, Chrome, and Node.js installed.
+
+```powershell
+python work/build.py
+python -m pip install playwright pillow
+python work/verify.py
+python work/decisiontest.py
+python work/goldtest.py
+python work/coachtest.py
+```
+
+To simulate the current default, run `node work/simulate.cjs outputs/Vesper.html 3346506926 work`. This writes `work/run.json`. A changed default can consume different cards, so use the archived snapshot and its instructions to reproduce the historical comparison. Only run the simulator with trusted app files because it executes their JavaScript.
