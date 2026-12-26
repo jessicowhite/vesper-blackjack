@@ -28,10 +28,12 @@ function undo(){
 function commit(a,v){
   if(a==='card'&&allCards(g).filter(r=>r===v).length>=4*g.cfg.decks)return toast('All '+v+' cards accounted for. Check the shoe or undo.');
   if(a==='next'&&!cardList(g.r).length)return toast('Enter a card first');
+  const call=a==='card'?forecastCall(v):null;
   snapshot();
   if(!change(g,a,v)){
     back.pop();return toast(g.r.finished?'Round complete. Start a new round.':'That hand is closed to hits. Choose an action.')
   }
+  if(call)(g.r.calls??=[]).push(call);
   fixed=false;save();draw()
 }
 const pretty=(n,dp=0)=>n==null?'—':(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(dp);
@@ -254,6 +256,79 @@ function coverageDetail(type){
     '<table><thead><tr><th>Rank</th><th>Chance</th><th>Running total</th><th>Hand</th></tr></thead><tbody>'+rows+'</tbody></table>'+
     '<p class="note">In 1,040,095 simulated draws, the top three covered 25.85% and the top nine covered 72.61%. The adaptive list covered 75.57% by including 8–10 ranks. These results measure fresh draws only.</p></div>');
 }
+// Score each forecast against the card that followed it. Calls live on the
+// round, so undo removes them with the card. Plays never read these scores.
+const scoreNames={you:'You',seat:'Other seats',up:'Dealer upcard',flip:'Dealer flip',draw:'Dealer draw'};
+function forecastCall(card){
+  const {r,cfg}=g,{type}=oddsTarget(r,cfg);
+  if(!type||r.turn==='other')return null;
+  const list=cardOdds(g)[type],cover=rankCoverage(list);
+  if(!cover)return null;
+  const top=list.slice(0,3),names=rows=>rows.map(x=>x.rank);
+  const to=r.turn==='dealer'?['up','flip'][r.dealer.length]||'draw':
+    Number(r.turn.split(':')[0])===cfg.me?'you':'seat';
+  return {to,mid:!!g.midShoe,card,p:list.find(x=>x.rank===card)?.p||0,
+    top:names(top),topP:top.reduce((sum,x)=>sum+x.p,0),wide:names(cover.inside),wideP:cover.p};
+}
+const scoredCalls=()=>[...g.history,g.r].flatMap(r=>r.calls||[]);
+const noScore=()=>({n:0,top:0,topP:0,wide:0,wideP:0});
+function scores(){
+  const out=structuredClone(g.past||{});
+  for(const c of scoredCalls()){
+    const t=out[(c.mid?'mid-':'')+c.to]??=noScore();
+    t.n++;t.topP+=c.topP;t.wideP+=c.wideP;
+    t.top+=Number(c.top.includes(c.card));t.wide+=Number(c.wide.includes(c.card));
+  }
+  return out;
+}
+function scoreTotal(all){
+  return Object.values(all).reduce((sum,t)=>{for(const k in sum)sum[k]+=t[k];return sum},noScore());
+}
+// A new shoe drops its rounds. Keep their totals.
+const nextShoe=(cfg,n)=>({...shoe(cfg,n),past:scores()});
+const scoreRate=(x,n)=>(100*x/n).toFixed(1)+'%';
+// Percentage points either side of expected that cover about 95% of luck.
+function scoreMargin({n,topP}){
+  const p=topP/n;
+  return (196*Math.sqrt(p*(1-p)/n)).toFixed(1);
+}
+function scorePanel(){
+  const t=scoreTotal(scores()),last=scoredCalls().at(-1);
+  const paused=g.partial?'Partial shoe · Scoring paused':'';
+  if(!t.n)return '<div class="noPick">'+(paused||'Enter a card to score its forecast.')+'</div>';
+  let line=paused||'Totals carried over';
+  if(last&&!paused){
+    const [cls,text]=last.top.includes(last.card)?['pos','in top three']:last.wide.includes(last.card)?['near','in wide list']:['','missed'];
+    line='Last scored '+last.card+' · <em class="'+cls+'">'+text+'</em>';
+  }
+  const row=(name,hits,p)=>'<span class="scoreRow"><span>'+name+'</span><span>'+hits+' / '+t.n+'</span><b>'+scoreRate(hits,t.n)+'</b><span>expected '+scoreRate(p,t.n)+'</span></span>';
+  return '<button class="scoreBox" data-a="scores" aria-haspopup="dialog"><span class="scoreLast"><strong>'+line+'</strong>'+icon('arrow')+'</span>'+
+    row('Top three',t.top,t.topP)+row('Wide list',t.wide,t.wideP)+'</button>';
+}
+function scoreDetail(){
+  const all=scores(),t=scoreTotal(all);
+  if(!t.n)return;
+  const cell=(hits,p,n)=>'<td>'+scoreRate(hits,n)+'<small>exp. '+scoreRate(p,n)+'</small></td>';
+  const row=(name,x,cls='')=>'<tr class="'+cls+'"><th scope="row">'+name+'</th><td>'+x.n+'</td>'+cell(x.top,x.topP,x.n)+cell(x.wide,x.wideP,x.n)+'</tr>';
+  const section=(title,prefix)=>{
+    const rows=Object.keys(scoreNames).filter(k=>all[prefix+k]).map(k=>[scoreNames[k],all[prefix+k]]);
+    if(!rows.length)return '';
+    return '<h3>'+title+'</h3><table class="scoreTable"><thead><tr><th>Card for</th><th>Cards</th><th>Top three</th><th>Wide list</th></tr></thead><tbody>'+
+      rows.map(([name,x])=>row(name,x)).join('')+row('Total',scoreTotal(rows.map(x=>x[1])),'included')+'</tbody></table>';
+  };
+  show('Forecast scores','<div class="distribution"><p>The top three matched <strong>'+t.top+' of '+t.n+'</strong> cards ('+scoreRate(t.top,t.n)+'). The forecasts expected '+scoreRate(t.topP,t.n)+'.</p>'+
+    '<p class="note">'+(t.n<30?'Too few cards to judge yet. Short runs swing a lot.':'With '+t.n+' cards, a gap of about '+scoreMargin(t)+' points either way is normal luck.')+'</p>'+
+    section('Full shoe','')+section('Joined mid-shoe','mid-')+
+    '<p class="note">Expected is the average chance the forecasts gave themselves. Other cards and partial shoes are not scored. Totals carry over to a new shoe. Scores never change the plays.</p>'+
+    '<button class="secondary" data-a="scoreReset">Reset scores</button></div>');
+}
+function resetScores(){
+  snapshot(true);
+  delete g.past;
+  for(const r of [...g.history,g.r])delete r.calls;
+  modal.close();save();draw();focusAction();
+  toast('Scores cleared. Press U to undo.');
+}
 function drawOdds(){
   const {r,cfg}=g,o=cardOdds(g),max=4*cfg.decks;
   const pct=oddsPercent;
@@ -291,10 +366,11 @@ function drawOdds(){
     group('draw',target.type==='hole'?'Next draw':target.label,o.draw,drawEmpty));
   const exposed=inventoryView==='seen';
   const tabBtn=(id,txt)=>'<button data-a="inventory" data-v="'+id+'" aria-pressed="'+(inventoryView===id)+'">'+txt+'</button>';
-  const heading='<div class="stockHead">'+tabBtn('coverage','72% coverage')+tabBtn('shoe',g.midShoe?'Unseen':'Shoe')+tabBtn('seen','Exposed · '+cardList(r).length)+
+  const heading='<div class="stockHead">'+tabBtn('coverage','72% coverage')+tabBtn('shoe',g.midShoe?'Unseen':'Shoe')+tabBtn('seen','Exposed · '+cardList(r).length)+tabBtn('scores','Scores')+
     '<span>'+(g.partial?'Partial shoe':cfg.decks+'D · '+o.n+' unseen')+'</span></div>';
   let body;
   if(inventoryView==='coverage')body=coveragePanel(o,target);
+  else if(inventoryView==='scores')body=scorePanel();
   else if(exposed){
     const cards=cardList(r);
     body=cards.length?'<div class="exposures">'+cards.map(x=>'<span><b>'+x+'</b><small class="'+tone(weight(x))+'">'+pretty(weight(x))+'</small></span>').join('')+'</div>':'<div class="noPick">No exposed cards this round</div>';

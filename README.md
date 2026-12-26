@@ -41,6 +41,12 @@ In the saved simulation, the three displayed ranks included 2,648 of 10,000 open
 
 An independent check used 512 newly shuffled eight-deck shoes. Each card was forecast before it was exposed, up to a random cut around halfway through each shoe. The average top-three forecast was 25.84%. The actual rank appeared in the top three on 27,614 of 106,286 draws (25.98%). Always displaying A, 2 and 3 would have covered 24,514 draws (23.06%). This check measures rank prediction only. It does not measure profit.
 
+## Score the forecasts
+
+Open **Scores** beside **Exposed** under **Card odds**. Each time you enter a card, Vesper saves the forecast that was on screen and checks it against that card. The panel shows how often the top three and the wide 72% list matched, next to the rate the forecasts expected. Select the panel to split the results by recipient. Cards entered after **Join mid-shoe** are listed separately.
+
+Short runs swing a lot. After 400 cards, a gap of about four points either way is normal luck. Undo removes the score with the card. **Other cards** and partial shoes are not scored, and cards entered before this feature have no saved forecast. Totals carry over to a new shoe until you select **Reset scores**. Scores never change the plays or the forecasts.
+
 ## Review the simulation
 
 Open [the 10,000-round review](outputs/Vesper-Review.html) locally to inspect hit decisions and outcomes. The [audit archive](outputs/Vesper-Audit.zip) contains the historical app, simulation script, seed, and CSV logs. The historical default forced Stand on 12 and 13. Combined tied True Count for the best result in that sample, and all four methods lost chips.
@@ -60,6 +66,7 @@ python work/goldtest.py
 python work/coachtest.py
 python work/test_forecast.py
 python work/test_join.py
+python work/test_scores.py
 node work/odds-test.cjs
 node work/odds-test.cjs --benchmark
 ```

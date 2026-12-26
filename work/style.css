@@ -336,6 +336,18 @@ body.mini .insights{flex:none}
 .coverCards b{flex:1;max-width:40px;min-width:0;text-align:center;background:#ffffff0c;box-shadow:inset 0 0 0 1px #ffffff18;border-radius:4px;color:#fff9ec;font:600 17px/1.55 var(--serif)}
 .coverRest{font:13px var(--num);color:#cfcacf;white-space:normal}
 .coverRest span:last-child{color:var(--fg)}
+.scoreBox{display:grid;grid-template-columns:auto auto auto 1fr;gap:5px 14px;width:100%;padding:7px 10px;background:#25282a;border:1px solid #414a4a;border-radius:9px;text-align:left;font:15px var(--num);font-variant-numeric:tabular-nums}
+.scoreBox:hover{border-color:var(--green)}
+.scoreLast{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+.scoreLast strong{font:600 15px Calibri,sans-serif}
+.scoreLast em{font-style:normal;color:var(--muted)}.scoreLast em.pos{color:var(--green)}.scoreLast em.near{color:var(--gold)}
+.scoreLast svg{width:16px;height:16px}
+.scoreRow{display:contents;color:#cfcacf}
+.scoreRow>*{white-space:nowrap}
+.scoreRow b{color:var(--fg)}
+.scoreRow>:last-child{text-align:right}
+.scoreTable small{display:block;font-size:13px;color:var(--muted)}
+.distribution .scoreTable th[scope=row]{font-weight:500}
 .distribution strong{color:var(--green)}
 .distribution table{width:100%;text-align:right;border-collapse:collapse;font:15px var(--num);font-variant-numeric:tabular-nums}
 .distribution th,.distribution td{padding:5px 8px}
@@ -349,12 +361,14 @@ body.mini .insights{flex:none}
   .stockHead button{font-size:13px;padding-inline:4px}
   .stockHead span{font-size:11px}
   .coverageBox{padding:6px}
+  .scoreBox{padding:6px;column-gap:8px;font-size:13px}
   .coverCards{gap:3px}
   .coverCards b{font-size:15px}
   dialog:has(.distribution){padding:15px}
   .distribution th,.distribution td{padding:5px 3px;font-size:14px}
   .distribution thead th{font-size:12px}
 }
+@media(max-width:350px){.scoreBox{column-gap:5px;font-size:12px}}
 .oddsHead:has(.peek) small{font-size:12px}
 .oddsHead small{white-space:nowrap}
 .oddsGroup:has(.peek) strong{font-size:14px}

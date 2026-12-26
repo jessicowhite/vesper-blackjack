@@ -13,6 +13,7 @@
 !/work/odds-test.cjs
 !/work/test_forecast.py
 !/work/test_join.py
+!/work/test_scores.py
 /outputs/*
 !/outputs/Vesper.html
 !/outputs/Vesper-Review.html

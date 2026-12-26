@@ -39,7 +39,7 @@ function apply(){
   }
   const fresh=cfg.mode!==g.cfg.mode||cfg.decks!==g.cfg.decks;
   snapshot(fresh);
-  if(fresh)g=shoe(cfg,g.num+(metrics(g).seen?1:0));
+  if(fresh)g=nextShoe(cfg,g.num+(metrics(g).seen?1:0));
   else adjustSeats(cfg);
   modal.close();save();fixed=false;draw()
 }
@@ -96,7 +96,7 @@ function joinMidShoe(){
 }
 function startMidShoe(keep){
   snapshot(true);
-  if(!keep)g=shoe(g.cfg,g.num+(metrics(g).seen?1:0));
+  if(!keep)g=nextShoe(g.cfg,g.num+(metrics(g).seen?1:0));
   g.midShoe=true;
   g.partial=false;
   if(modal.open)modal.close();
@@ -155,6 +155,7 @@ function keys(){
 const commands={
   view:showInsight,
   coverage:coverageDetail,
+  scores:scoreDetail,scoreReset:resetScores,
   inventory:v=>{inventoryView=v;drawOdds();fit()},
   peekClear:()=>{commit('peekClear');focusAction()},
   oddsInfo:()=>show('Next card odds',
@@ -175,7 +176,7 @@ const commands={
   close:()=>modal.close(),tab:v=>{tab=v;fixed=true;draw()},
   join:joinMidShoe,joinZero:()=>startMidShoe(false),joinKeep:()=>startMidShoe(true),
   shoe:()=>show('Start a new shoe?','<p>'+(g.midShoe?'After a shuffle, this ends mid-shoe mode and starts a full count at zero.':'This resets all rounds and counts for this shoe.')+' Your game, seats and rules stay the same.</p>'+footer('reset','Start new shoe')),
-  reset:()=>{snapshot(true);g=shoe(g.cfg,g.num+1);modal.close();save();fixed=false;alertKey='';draw();focusAction()},
+  reset:()=>{snapshot(true);g=nextShoe(g.cfg,g.num+1);modal.close();save();fixed=false;alertKey='';draw();focusAction()},
   partial:()=>{modal.close();commit('partial')},
   next:()=>{if(!g.r.finished&&g.r.turn!=='dealer'&&opening(g.r))return show('Close an incomplete deal?','<p>The entered cards will stay in the count. If you missed cards, mark the shoe partial under Hi-Lo count.</p>'+footer('finish','Next round'));commit('next')},
   finish:()=>{modal.close();commit('next')}
